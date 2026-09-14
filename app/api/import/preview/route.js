@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { parseFile } from '@/lib/importer';
 import { getDb } from '@/lib/db';
+import { t } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ export async function POST(request) {
     const form = await request.formData();
     const file = form.get('file');
     if (!file || typeof file.arrayBuffer !== 'function') {
-      return NextResponse.json({ error: 'Envie um arquivo para visualizar.' }, { status: 400 });
+      return NextResponse.json({ error: t('import.hub.noFile') }, { status: 400 });
     }
     const parsed = await parseFile(file.name, Buffer.from(await file.arrayBuffer()));
     const db = getDb();
@@ -34,6 +35,6 @@ export async function POST(request) {
       })),
     });
   } catch (error) {
-    return NextResponse.json({ error: error.message || 'Não foi possível ler este arquivo.' }, { status: 400 });
+    return NextResponse.json({ error: error.message || t('import.hub.readFailed') }, { status: 400 });
   }
 }

@@ -2,12 +2,13 @@
 
 import { useRef, useState } from 'react';
 import { fmtMoney } from '@/lib/format';
+import { t, tn } from '@/lib/i18n';
 
 const GUIDES = [
-  ['🟣', 'Nubank', 'CSV da conta ou fatura; PDF do extrato também funciona.', 'CSV ou PDF'],
-  ['∞', 'InfinitePay', 'No app: saldo → filtros → baixar extrato em OFX ou CSV.', 'OFX ou CSV'],
-  ['◉', 'Mercado Pago', 'Use o PDF do extrato ou da fatura baixado pelo app.', 'PDF'],
-  ['↗', 'Outro banco', 'Prefira OFX; CSV é aceito quando houver cabeçalhos de data e valor.', 'OFX ou CSV'],
+  ['🟣', 'Nubank', 'import.hub.nubank', 'import.hub.csvPdf'],
+  ['∞', 'InfinitePay', 'import.hub.infinitePay', 'import.hub.ofxCsv'],
+  ['◉', 'Mercado Pago', 'import.hub.mercadoPago', 'import.hub.pdf'],
+  ['↗', 'import.hub.otherBank', 'import.hub.otherBankHelp', 'import.hub.ofxCsv'],
 ];
 
 export default function CentralImportacao({ onClose, onImport }) {
@@ -27,31 +28,31 @@ export default function CentralImportacao({ onClose, onImport }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setPreview(data);
-    } catch (e) { setError(e.message || 'Não foi possível gerar a prévia.'); }
+    } catch (e) { setError(e.message || t('import.hub.previewFailed')); }
     finally { setLoading(false); }
   }
 
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Central de importação">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={t('import.hub.aria')}>
       <div className="modal import-hub">
-        <div className="modal-head"><div><span className="import-eyebrow">IMPORTAÇÃO SEGURA</span><h3>Importe sem surpresa</h3><p>Veja como exportar de cada banco e confira o arquivo antes de gravar.</p></div><button className="modal-close" aria-label="Fechar" onClick={onClose}>×</button></div>
+        <div className="modal-head"><div><span className="import-eyebrow">{t('import.hub.eyebrow')}</span><h3>{t('import.hub.title')}</h3><p>{t('import.hub.help')}</p></div><button className="modal-close" aria-label={t('common.close')} onClick={onClose}>×</button></div>
         <div className="modal-body import-hub-body">
           <div className="import-guides">
-            {GUIDES.map(([icon, name, help, format]) => <div className="import-guide" key={name}><span className="import-bank-icon">{icon}</span><div><strong>{name}</strong><span>{help}</span><small>{format}</small></div></div>)}
+            {GUIDES.map(([icon, name, help, format]) => <div className="import-guide" key={name}><span className="import-bank-icon">{icon}</span><div><strong>{name.startsWith('import.') ? t(name) : name}</strong><span>{t(help)}</span><small>{t(format)}</small></div></div>)}
           </div>
           <button className="import-picker" onClick={() => inputRef.current?.click()} disabled={loading}>
-            <span>⇪</span>{loading ? 'Lendo arquivo…' : file ? `Trocar ${file.name}` : 'Escolher arquivo para prévia'}
+            <span>⇪</span>{loading ? t('import.hub.reading') : file ? t('import.hub.changeFile', { file: file.name }) : t('import.hub.chooseFile')}
           </button>
           <input ref={inputRef} type="file" accept=".pdf,.ofx,.csv,.txt" hidden onChange={e => { select(e.target.files); e.target.value = ''; }} />
-          <p className="import-privacy">Seus arquivos são processados somente neste computador.</p>
+          <p className="import-privacy">{t('import.hub.privacy')}</p>
           {error && <p className="import-error">⚠️ {error}</p>}
           {preview && <div className="import-preview">
-            <strong>{preview.bank || 'Arquivo reconhecido'}</strong>
-            <p>{preview.transactions} lançamentos encontrados{preview.knownDuplicates ? ` · ${preview.knownDuplicates} já existem e serão ignorados` : ''}.</p>
-            {preview.confidence && <small>Reconhecimento: {preview.confidence}.</small>}
+            <strong>{preview.bank || t('import.hub.recognized')}</strong>
+            <p>{t('import.hub.found', { tx: tn(preview.transactions, 'import.tx') })}{preview.knownDuplicates ? ` · ${t('import.hub.duplicates', { tx: tn(preview.knownDuplicates, 'import.tx') })}` : ''}.</p>
+            {preview.confidence && <small>{t('import.hub.confidence', { value: preview.confidence })}.</small>}
             <div className="import-sample">{preview.sample.map((tx, i) => <div key={i}><span>{tx.date} · {tx.description}</span><b>{fmtMoney(Math.round(tx.amount * 100))}</b></div>)}</div>
             {preview.warnings.map((warning, i) => <p className="import-warning" key={i}>⚠️ {warning}</p>)}
-            <div className="btn-row end"><button className="hbtn" onClick={onClose}>Cancelar</button><button className="attention-btn primary" onClick={() => { onImport([file]); onClose(); }}>Importar {preview.transactions} lançamentos</button></div>
+            <div className="btn-row end"><button className="hbtn" onClick={onClose}>{t('common.cancel')}</button><button className="attention-btn primary" onClick={() => { onImport([file]); onClose(); }}>{t('import.hub.import', { tx: tn(preview.transactions, 'import.tx') })}</button></div>
           </div>}
         </div>
       </div>

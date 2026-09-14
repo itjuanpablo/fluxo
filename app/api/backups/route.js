@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { NextResponse } from 'next/server';
 import { backupDb, dataDir, getDb } from '@/lib/db';
+import { t } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,12 +30,12 @@ export async function GET() {
 export async function POST(request) {
   try {
     const { name } = await request.json();
-    if (!safeName(name)) return NextResponse.json({ error: 'Backup inválido.' }, { status: 400 });
+    if (!safeName(name)) return NextResponse.json({ error: t('backups.invalid') }, { status: 400 });
     const source = path.join(backupsDir(), name);
-    if (!fs.existsSync(source)) return NextResponse.json({ error: 'Backup não encontrado.' }, { status: 404 });
+    if (!fs.existsSync(source)) return NextResponse.json({ error: t('backups.notFound') }, { status: 404 });
     const db = getDb();
     const safety = backupDb(db, 'pre-restore');
-    if (!safety.path) return NextResponse.json({ error: `Não foi possível criar cópia de segurança: ${safety.error}` }, { status: 500 });
+    if (!safety.path) return NextResponse.json({ error: t('backups.safetyFailed', { msg: safety.error }) }, { status: 500 });
     db.close();
     delete globalThis.__fluxoDb;
     const target = path.join(dataDir(), 'fluxo.db');
@@ -45,6 +46,6 @@ export async function POST(request) {
     }
     return NextResponse.json({ ok: true, safetyBackup: path.basename(safety.path) });
   } catch (error) {
-    return NextResponse.json({ error: error.message || 'Não foi possível restaurar o backup.' }, { status: 500 });
+    return NextResponse.json({ error: error.message || t('backups.restoreFailed') }, { status: 500 });
   }
 }

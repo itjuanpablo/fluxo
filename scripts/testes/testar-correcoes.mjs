@@ -97,6 +97,7 @@ const txRoute = await import(path.join(ROOT, 'app/api/transactions/route.js'));
 const splitRoute = await import(path.join(ROOT, 'app/api/transactions/split/route.js'));
 const { currentInvoiceRef } = await import(path.join(ROOT, 'app/api/invoices/route.js'));
 const accountsRoute = await import(path.join(ROOT, 'app/api/accounts/route.js'));
+const backupsRoute = await import(path.join(ROOT, 'app/api/backups/route.js'));
 const settleRoute = await import(path.join(ROOT, 'app/api/invoices/settle/route.js'));
 const { CAT } = await import(path.join(ROOT, 'lib/categories.js'));
 
@@ -720,6 +721,61 @@ secao('15b. Fileiras de botões usam .btn-row (que quebra linha)');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// 15c. Conciliação de conta e restauração — sempre no banco descartável
+// ═══════════════════════════════════════════════════════════════════════════
+secao('15c. Saldo do extrato e restauração de backup');
+{
+  const criada = await call(accountsRoute.POST, {
+    name: 'Conta de teste', institution: 'Banco teste', kind: 'corrente',
+    initial_cents: 10000, initial_date: '2026-06-01', sources: ['teste-conciliacao'],
+  }, 'http://local/api/accounts');
+  ok(criada.status === 200, 'cria conta de teste para conciliação', criada.body);
+  const conta = criada.body.accounts?.find(a => a.name === 'Conta de teste');
+  ok(Boolean(conta?.id), 'resposta traz a conta criada', conta);
+
+  db.prepare(`INSERT INTO transactions
+    (date, description, amount_cents, category, transfer, source, hash, account_id)
+    VALUES (?, ?, ?, ?, 0, ?, ?, ?)`).run(
+    '2026-06-10', 'Entrada inventada', 2500, CAT.INCOME,
+    'teste-conciliacao', `conc:${randomUUID()}`, conta.id);
+  db.prepare(`INSERT INTO transactions
+    (date, description, amount_cents, category, transfer, source, hash, account_id)
+    VALUES (?, ?, ?, ?, 0, ?, ?, ?)`).run(
+    '2026-06-12', 'Saída inventada', -1000, CAT.FOOD,
+    'teste-conciliacao', `conc:${randomUUID()}`, conta.id);
+
+  const conferida = await call(accountsRoute.PUT, {
+    id: conta.id, statement_date: '2026-06-30', balance_cents: 11500,
+  }, 'http://local/api/accounts', 'PUT');
+  const rec = conferida.body.accounts?.find(a => a.id === conta.id)?.reconciliation;
+  eq(conferida.status, 200, 'PUT de conciliação responde 200');
+  eq([rec?.balance_cents, rec?.calculated_cents, rec?.difference_cents], [11500, 11500, 0],
+    'saldo do extrato igual ao calculado aparece sem diferença');
+
+  const divergente = await call(accountsRoute.PUT, {
+    id: conta.id, statement_date: '2026-06-30', balance_cents: 11400,
+  }, 'http://local/api/accounts', 'PUT');
+  const recDivergente = divergente.body.accounts?.find(a => a.id === conta.id)?.reconciliation;
+  eq(recDivergente?.difference_cents, -100, 'nova conferência na mesma data atualiza a diferença');
+  eq(db.prepare('SELECT COUNT(*) AS n FROM account_reconciliations WHERE account_id = ?').get(conta.id).n, 1,
+    'uma data por conta é atualizada, não duplicada');
+
+  const fixture = backupDb(db, 'restore-fixture');
+  ok(Boolean(fixture.path), 'backup de fixture criado antes de restaurar', fixture);
+  db.prepare(`INSERT INTO transactions
+    (date, description, amount_cents, category, transfer, source, hash)
+    VALUES ('2026-06-30', 'MARCADOR APÓS BACKUP', -1, ?, 0, 'teste', ?)`)
+    .run(CAT.FOOD, `restore:${randomUUID()}`);
+  const restaurada = await call(backupsRoute.POST, { name: path.basename(fixture.path) },
+    'http://local/api/backups', 'POST');
+  ok(restaurada.status === 200 && /^fluxo-pre-restore-/.test(restaurada.body.safetyBackup || ''),
+    'restauração cria cópia prévia e responde sucesso', restaurada.body);
+  const dbRestaurado = getDb();
+  ok(!dbRestaurado.prepare("SELECT 1 FROM transactions WHERE description = 'MARCADOR APÓS BACKUP'").get(),
+    'restauração repõe o estado anterior e remove apenas o marcador posterior');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // 16. O banco de produção não foi tocado
 // ═══════════════════════════════════════════════════════════════════════════
 secao('16. data/fluxo.db intacto');
@@ -736,7 +792,12 @@ secao('16. data/fluxo.db intacto');
 }
 
 // ── fim ────────────────────────────────────────────────────────────────────
-db.close?.();
+// A rota de restauração fecha a conexão ativa antes de substituir o arquivo.
+// Em testes sem restauração ela ainda está aberta; nos dois casos o cleanup
+// precisa ser idempotente.
+try { db.close?.(); } catch (error) {
+  if (error?.code !== 'ERR_INVALID_STATE') throw error;
+}
 fs.rmSync(TMP, { recursive: true, force: true });
 console.log(falhas === 0
   ? '\nOK — todas as correções verificadas.'

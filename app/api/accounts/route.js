@@ -23,12 +23,38 @@ function accountPayload(db) {
     WHERE ${ACTIVE_TX} AND currency = ? AND date >= ? AND source IN (
       SELECT source FROM source_bindings WHERE account_id = ?
     )`);
+  const saldoBaseAte = db.prepare(`
+    SELECT COALESCE(SUM(amount_cents), 0) AS s FROM transactions
+    WHERE ${ACTIVE_TX} AND ${BASE_CURRENCY} AND date >= ? AND date <= ? AND source IN (
+      SELECT source FROM source_bindings WHERE account_id = ?
+    )`);
+  const saldoMoedaAte = db.prepare(`
+    SELECT COALESCE(SUM(amount_cents), 0) AS s FROM transactions
+    WHERE ${ACTIVE_TX} AND currency = ? AND date >= ? AND date <= ? AND source IN (
+      SELECT source FROM source_bindings WHERE account_id = ?
+    )`);
+  const reconciliationByAccount = new Map(db.prepare(`
+    SELECT r.account_id, r.statement_date, r.balance_cents
+    FROM account_reconciliations r
+    WHERE r.statement_date = (
+      SELECT MAX(statement_date) FROM account_reconciliations latest
+      WHERE latest.account_id = r.account_id
+    )
+  `).all().map(r => [r.account_id, r]));
   const enriched = accounts.map(a => ({
     ...a,
     sources: bindings.filter(b => b.account_id === a.id).map(b => b.source),
     balance_cents: a.initial_cents + (a.currency
       ? saldoMoeda.get(a.currency, a.initial_date, a.id).s
       : saldoBase.get(a.initial_date, a.id).s),
+    reconciliation: (() => {
+      const rec = reconciliationByAccount.get(a.id);
+      if (!rec) return null;
+      const calculated = a.initial_cents + (a.currency
+        ? saldoMoedaAte.get(a.currency, a.initial_date, rec.statement_date, a.id).s
+        : saldoBaseAte.get(a.initial_date, rec.statement_date, a.id).s);
+      return { ...rec, calculated_cents: calculated, difference_cents: rec.balance_cents - calculated };
+    })(),
   }));
   // origens conhecidas = tudo que já apareceu em importações
   const knownSources = db.prepare(
@@ -136,5 +162,23 @@ export async function PATCH(request) {
     db.exec('ROLLBACK');
     return NextResponse.json({ error: e.message }, { status: 400 });
   }
+  return NextResponse.json(accountPayload(db));
+}
+
+// Saldo informado pelo extrato. Ele não reescreve lançamentos: só compara o
+// fato declarado pelo banco com o que o Fluxo calculou até aquela data.
+export async function PUT(request) {
+  const { id, statement_date, balance_cents } = await request.json();
+  const cents = Math.round(Number(balance_cents));
+  if (!Number.isInteger(Number(id))) return NextResponse.json({ error: t('api.idRequired') }, { status: 400 });
+  if (!isValidIsoDate(statement_date)) return NextResponse.json({ error: t('api.invalidDate') }, { status: 400 });
+  if (!Number.isFinite(cents)) return NextResponse.json({ error: t('api.invalidAmount') }, { status: 400 });
+  const db = getDb();
+  if (!db.prepare('SELECT 1 FROM accounts WHERE id = ?').get(id)) {
+    return NextResponse.json({ error: t('api.accountNotFound') }, { status: 404 });
+  }
+  db.prepare(`INSERT INTO account_reconciliations (account_id, statement_date, balance_cents)
+    VALUES (?, ?, ?) ON CONFLICT(account_id, statement_date)
+    DO UPDATE SET balance_cents = excluded.balance_cents, created_at = datetime('now')`).run(id, statement_date, cents);
   return NextResponse.json(accountPayload(db));
 }

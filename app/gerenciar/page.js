@@ -23,7 +23,7 @@ const TABS = [
   ['apagar', '📅', 'bills.title'],
   ['regras', '🧠', 'manage.tab.rules'],
   ['importacoes', '🗂', 'import.batches'],
-  ['backups', '💾', 'Backups'],
+  ['backups', '💾', 'manage.tab.backups'],
 ];
 
 let toastId = 0;
@@ -653,20 +653,20 @@ function Categorias({ cats, toast, reload }) {
 // ═══ Contas & Cartões ══════════════════════════════════
 function Backups({ backups, toast, reload }) {
   const restore = async backup => {
-    const warning = `Restaurar ${backup.name}?\n\nOs dados atuais serão substituídos. O Fluxo criará uma cópia de segurança antes de continuar.`;
+    const warning = t('backups.restoreConfirm', { name: backup.name });
     if (!confirm(warning)) return;
     const data = await api('/api/backups', 'POST', { name: backup.name });
     if (data.error) return toast(data.error, '⚠️', null, true);
-    toast(`Backup restaurado. A cópia anterior foi salva como ${data.safetyBackup}.`, '💾');
+    toast(t('backups.restored', { name: data.safetyBackup }), '💾');
     await reload();
     window.location.assign('/');
   };
   return <div className="panel">
-    <div className="panel-head" style={{ paddingBottom: 12 }}><div><h2>Backups</h2><p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>Cópias locais geradas antes de importações e mudanças sensíveis. Restaurar substitui os dados atuais, mas cria uma cópia deles antes.</p></div></div>
+    <div className="panel-head" style={{ paddingBottom: 12 }}><div><h2>{t('backups.title')}</h2><p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{t('backups.help')}</p></div></div>
     <div className="panel-body">
-      {backups.length === 0 ? <div className="empty">Ainda não há backups disponíveis.</div> : backups.map(backup => <div className="list-row" key={backup.name}>
+      {backups.length === 0 ? <div className="empty">{t('backups.empty')}</div> : backups.map(backup => <div className="list-row" key={backup.name}>
         <div className="grow"><b>{backup.name}</b><div className="sub">{new Date(backup.modifiedAt).toLocaleString()} · {(backup.bytes / 1024).toFixed(1)} KB</div></div>
-        <button className="danger-btn" onClick={() => restore(backup)}>Restaurar</button>
+        <button className="danger-btn" onClick={() => restore(backup)}>{t('common.restore')}</button>
       </div>)}
     </div>
   </div>;
@@ -676,6 +676,8 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
   const [editAcc, setEditAcc] = useState(null); // id | 'new' | null
   const [editCard, setEditCard] = useState(null);
   const [draft, setDraft] = useState({});
+  const [reconciling, setReconciling] = useState(null);
+  const [reconciliationDraft, setReconciliationDraft] = useState({});
 
   const saveAcc = async () => {
     const body = {
@@ -708,6 +710,18 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
     if (d.error) return toast(d.error, '⚠️', null, true);
     setEditCard(null);
     toast(t('manage.cardSaved'));
+    await reload();
+  };
+
+  const saveReconciliation = async () => {
+    const d = await api('/api/accounts', 'PUT', {
+      id: reconciling.id,
+      statement_date: reconciliationDraft.date,
+      balance_cents: parseAmountToCents(reconciliationDraft.balance || '0'),
+    });
+    if (d.error) return toast(d.error, '⚠️', null, true);
+    setReconciling(null);
+    toast(t('reconcile.saved'), '✓');
     await reload();
   };
 
@@ -756,6 +770,11 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
                 <div style={{ color: 'var(--muted)', fontSize: 12 }}>
                   {a.institution}{a.sources.length ? ` · ${a.sources.join(', ')}` : ` · ${t('manage.noLinkedSource')}`}
                 </div>
+                {a.reconciliation && <div className={`reconcile-status ${a.reconciliation.difference_cents === 0 ? 'ok' : 'warn'}`}>
+                  <span>{a.reconciliation.difference_cents === 0 ? '✓' : '!'}</span>
+                  <div><b>{a.reconciliation.difference_cents === 0 ? t('reconcile.matches') : t('reconcile.difference', { v: a.currency ? fmtMoneyIn(Math.abs(a.reconciliation.difference_cents), a.currency) : fmtMoney(Math.abs(a.reconciliation.difference_cents)) })}</b>
+                  <small>{t('reconcile.statementOf', { date: fmtDate(a.reconciliation.statement_date) })}</small></div>
+                </div>}
                 <div className="btn-row">
                   <button className="hbtn" style={{ height: 28, fontSize: 12 }} onClick={() => {
                     setEditAcc(a.id); setEditCard(null);
@@ -766,6 +785,9 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
                       initial_date: a.initial_date, sources: a.sources,
                     });
                   }}>{t('common.edit')}</button>
+                  <button className="hbtn" style={{ height: 28, fontSize: 12 }} onClick={() => {
+                    setReconciling(a); setReconciliationDraft({ date: a.reconciliation?.statement_date || new Date().toISOString().slice(0, 10), balance: ((a.reconciliation?.balance_cents ?? a.balance_cents) / 100).toFixed(2).replace('.', ',') });
+                  }}>{t('reconcile.action')}</button>
                   <button className="hbtn" style={{ height: 28, fontSize: 12 }} onClick={async () => {
                     await api('/api/accounts', 'PATCH', { id: a.id, archived: true });
                     toast(t('manage.accArchived'), '📦'); await reload();
@@ -813,24 +835,35 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
               </div>
             </div>
           )}
+          {reconciling && (
+            <div className="cat-editor" style={{ marginTop: 12 }}>
+              <div className="acc-form">
+                <strong style={{ gridColumn: '1 / -1' }}>{t('reconcile.title', { account: reconciling.name })}</strong>
+                <p style={{ gridColumn: '1 / -1', color: 'var(--muted)', fontSize: 12 }}>{t('reconcile.help')}</p>
+                <input type="date" value={reconciliationDraft.date || ''} onChange={e => setReconciliationDraft(x => ({ ...x, date: e.target.value }))} />
+                <input placeholder={t('reconcile.balance')} value={reconciliationDraft.balance || ''} onChange={e => setReconciliationDraft(x => ({ ...x, balance: e.target.value }))} />
+              </div>
+              <div className="btn-row end"><button className="hbtn" onClick={() => setReconciling(null)}>{t('common.cancel')}</button><button className="hbtn" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }} onClick={saveReconciliation}>{t('reconcile.save')}</button></div>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="panel" style={{ marginTop: 16 }}>
         <div className="panel-head" style={{ paddingBottom: 12 }}>
-          <div><h2>Possíveis transferências entre contas</h2><p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>Valores opostos de contas diferentes, em até dois dias. Confirme apenas quando reconhecer a transferência.</p></div>
+          <div><h2>{t('transfers.title')}</h2><p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{t('transfers.help')}</p></div>
         </div>
         <div className="panel-body">
-          {transferSuggestions.length === 0 ? <div className="empty">Nenhuma transferência pendente de conferência.</div> : transferSuggestions.map(s => {
-            const from = accounts.find(a => a.id === s.out_account_id)?.name || 'Conta';
-            const to = accounts.find(a => a.id === s.in_account_id)?.name || 'Conta';
+          {transferSuggestions.length === 0 ? <div className="empty">{t('transfers.empty')}</div> : transferSuggestions.map(s => {
+            const from = accounts.find(a => a.id === s.out_account_id)?.name || t('transfers.account');
+            const to = accounts.find(a => a.id === s.in_account_id)?.name || t('transfers.account');
             return <div className="list-row" key={`${s.out_id}-${s.in_id}`}>
               <div className="grow"><b>{from} → {to}</b><div className="sub">{s.out_date} · {s.out_description} / {s.in_description}</div></div>
               <strong>{fmtMoney(s.amount_cents)}</strong>
               <button className="hbtn" style={{ height: 28, fontSize: 12 }} onClick={async () => {
                 await Promise.all([api('/api/transactions', 'PATCH', { id: s.out_id, transfer: true }), api('/api/transactions', 'PATCH', { id: s.in_id, transfer: true })]);
-                toast('Transferência confirmada; ela não entra mais em receitas ou despesas.', '↔'); await reload();
-              }}>Confirmar</button>
+                toast(t('transfers.confirmed'), '↔'); await reload();
+              }}>{t('common.confirm')}</button>
             </div>;
           })}
         </div>

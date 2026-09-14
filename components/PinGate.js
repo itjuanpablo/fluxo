@@ -2,39 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { t } from '@/lib/i18n';
+import { createPinHash, legacyPinHash, verifyPin } from '@/lib/pin';
 
 // PIN local: proteção de tela contra olhares casuais (celular emprestado,
 // aba aberta). Honestidade importante: os dados no disco NÃO são
 // criptografados — isto é uma fechadura de porta, não um cofre.
-
-async function sha256(text) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function strongHash(pin, salt) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 210000 }, key, 256);
-  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-async function newPinHash(pin) {
-  const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-  return `v2$${salt}$${await strongHash(pin, salt)}`;
-}
-async function matchesPin(pin, stored) {
-  if (stored?.startsWith('v2$')) {
-    const [, salt, digest] = stored.split('$');
-    return Boolean(salt && digest) && await strongHash(pin, salt) === digest;
-  }
-  return await sha256(pin) === stored;
-}
 
 export async function configurePin() {
   const current = localStorage.getItem('fluxo-pin');
   if (current) {
     const check = prompt(t('pin.promptCurrent'));
     if (check === null) return null;
-    if (!await matchesPin(check, current)) return t('pin.wrongCurrent');
+    if (!await verifyPin(check, current)) return t('pin.wrongCurrent');
   }
   const next = prompt(t('pin.promptNew'));
   if (next === null) return null;
@@ -44,7 +23,7 @@ export async function configurePin() {
     return t('pin.removed');
   }
   if (!/^\d{4,8}$/.test(next)) return t('pin.lengthRule');
-  localStorage.setItem('fluxo-pin', await newPinHash(next));
+  localStorage.setItem('fluxo-pin', await createPinHash(next));
   sessionStorage.setItem('fluxo-unlocked', '1');
   return t('pin.set');
 }
@@ -81,8 +60,8 @@ export default function PinGate({ children }) {
 
   async function tryUnlock(value) {
     const stored = localStorage.getItem('fluxo-pin');
-    if (await matchesPin(value, stored)) {
-      if (!stored.startsWith('v2$')) localStorage.setItem('fluxo-pin', await newPinHash(value));
+    if (await verifyPin(value, stored)) {
+      if (!stored.startsWith('v2$')) localStorage.setItem('fluxo-pin', await createPinHash(value));
       sessionStorage.setItem('fluxo-unlocked', '1');
       setState('open');
     } else {
@@ -110,10 +89,6 @@ export default function PinGate({ children }) {
           onChange={e => {
             const v = e.target.value.replace(/\D/g, '');
             setPin(v);
-            if (v.length >= 4) {
-              const hash = localStorage.getItem('fluxo-pin');
-              sha256(v).then(h => { if (h === hash) tryUnlock(v); });
-            }
           }}
           onKeyDown={e => e.key === 'Enter' && tryUnlock(pin)}
           style={{

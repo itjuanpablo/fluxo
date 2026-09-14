@@ -115,7 +115,7 @@ for (const [arquivo, rx, oque] of alvos) {
 
 console.log('\n7. O esquema acompanha');
 const db = fs.readFileSync(path.join(ROOT, 'lib/db.js'), 'utf8');
-ok('SCHEMA_VERSION subiu para 11', /const SCHEMA_VERSION = 11;/.test(db));
+ok('SCHEMA_VERSION subiu para 12', /const SCHEMA_VERSION = 12;/.test(db));
 ok('parent_key é criada por migração', /parent_key: 'TEXT'/.test(db));
 ok('categoryRows devolve parent_key', /custom, parent_key\s*\n?\s*FROM categories/.test(db));
 
