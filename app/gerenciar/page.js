@@ -21,6 +21,8 @@ const TABS = [
   ['categorias', '🏷', 'manage.tab.cats'],
   ['contas', '💳', 'manage.tab.accounts'],
   ['apagar', '📅', 'bills.title'],
+  ['assinaturas', '↻', 'bills.subscriptionTitle'],
+  ['essenciais', '⌂', 'bills.essentialTitle'],
   ['regras', '🧠', 'manage.tab.rules'],
   ['importacoes', '🗂', 'import.batches'],
   ['backups', '💾', 'manage.tab.backups'],
@@ -185,8 +187,9 @@ export default function Gerenciar() {
             <Contas accounts={accounts} cards={cards} knownSources={knownSources} transferSuggestions={transferSuggestions}
               toast={toast} reload={loadAll} />
           )}
-          {secao === 'apagar' && (
-            <ContasAPagar cats={cats} toast={toast} />
+          {['apagar', 'assinaturas', 'essenciais'].includes(secao) && (
+            <ContasAPagar key={secao} cats={cats} toast={toast}
+              mode={secao === 'assinaturas' ? 'subscription' : secao === 'essenciais' ? 'essential' : 'all'} />
           )}
           {secao === 'regras' && (
             <div className="panel">

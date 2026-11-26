@@ -28,11 +28,12 @@ export async function POST(request) {
   const err = validate(db, b);
   if (err) return NextResponse.json({ error: err }, { status: 400 });
   db.prepare(`
-    INSERT INTO bills (description, amount_cents, category, due_day, frequency, due_month, match_pattern, tolerance_pct)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO bills (description, amount_cents, category, due_day, frequency, due_month, match_pattern, tolerance_pct, subscription, essential)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(b.description.trim(), Math.round(b.amount_cents), b.category,
     Math.round(b.due_day), b.frequency, b.frequency === 'anual' ? Math.round(b.due_month) : null,
-    String(b.match_pattern || '').trim(), Math.min(Math.max(Math.round(b.tolerance_pct ?? 10), 0), 50));
+    String(b.match_pattern || '').trim(), Math.min(Math.max(Math.round(b.tolerance_pct ?? 10), 0), 50),
+    b.subscription === true ? 1 : 0, b.essential === true ? 1 : 0);
   return NextResponse.json(computeBills(db));
 }
 
@@ -50,14 +51,16 @@ export async function PATCH(request) {
   }
   db.prepare(`
     UPDATE bills SET description = ?, amount_cents = ?, category = ?, due_day = ?,
-      frequency = ?, due_month = ?, match_pattern = ?, tolerance_pct = ?, archived = ?
+      frequency = ?, due_month = ?, match_pattern = ?, tolerance_pct = ?, archived = ?, subscription = ?, essential = ?
     WHERE id = ?
   `).run(merged.description.trim(), Math.round(merged.amount_cents), merged.category,
     Math.round(merged.due_day), merged.frequency,
     merged.frequency === 'anual' ? Math.round(merged.due_month || 1) : null,
     String(merged.match_pattern || '').trim(),
     Math.min(Math.max(Math.round(merged.tolerance_pct ?? 10), 0), 50),
-    merged.archived ? 1 : 0, b.id);
+    merged.archived ? 1 : 0,
+    b.subscription === undefined ? cur.subscription : Number(b.subscription === true),
+    b.essential === undefined ? cur.essential : Number(b.essential === true), b.id);
   return NextResponse.json(computeBills(db));
 }
 

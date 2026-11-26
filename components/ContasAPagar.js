@@ -15,9 +15,9 @@ const PRESETS = [
   { icon: '❤️', key: 'tithe', due_day: 10 },
 ];
 
-const EMPTY = { description: '', valor: '', category: '', due_day: 10, frequency: 'mensal', due_month: 1, match_pattern: '' };
+const EMPTY = { description: '', valor: '', category: '', due_day: 10, frequency: 'mensal', due_month: 1, match_pattern: '', subscription: false, essential: false };
 
-export default function ContasAPagar({ cats, toast }) {
+export default function ContasAPagar({ cats, toast, mode }) {
   const [data, setData] = useState(null);
   const [editing, setEditing] = useState(null); // 'new' | id | null
   const [form, setForm] = useState(EMPTY);
@@ -37,6 +37,8 @@ export default function ContasAPagar({ cats, toast }) {
       frequency: form.frequency,
       due_month: parseInt(form.due_month) || 1,
       match_pattern: form.match_pattern,
+      subscription: form.subscription,
+      essential: form.essential,
     };
     const res = await fetch('/api/bills', {
       method: editing === 'new' ? 'POST' : 'PATCH',
@@ -61,11 +63,19 @@ export default function ContasAPagar({ cats, toast }) {
 
   if (!data) return <div className="panel"><div className="loading">{t('common.loading')}</div></div>;
 
+  const bills = mode === 'all' ? data.bills : data.bills.filter(b => b[mode]);
+  const activeBills = bills.filter(b => !b.archived);
+  const yearly = activeBills.reduce((total, bill) =>
+    total + bill.amount_cents * (bill.frequency === 'anual' ? 1 : 12), 0);
+
   const statusOf = bill => {
     const occ = data.occurrences.filter(o => o.bill_id === bill.id);
     const late = occ.find(o => o.status === 'atrasada');
-    if (late) return { txt: t('bills.status.late', { ref: late.ref }), color: 'var(--red)' };
     const next = occ.find(o => o.status === 'proxima');
+    if (late) {
+      const overdue = t('bills.status.late', { ref: late.ref });
+      return { txt: next ? `${overdue} · ${t('bills.status.next', { d: fmtDayMonth(next.due_date) })}` : overdue, color: 'var(--red)' };
+    }
     if (next) return { txt: t('bills.status.next', { d: fmtDayMonth(next.due_date) }), color: 'var(--muted)' };
     return { txt: t('bills.status.ok'), color: 'var(--green)' };
   };
@@ -74,15 +84,28 @@ export default function ContasAPagar({ cats, toast }) {
     <div className="panel">
       <div className="panel-head" style={{ paddingBottom: 12 }}>
         <div>
-          <h2>{t('bills.title')}</h2>
+          <h2>{t(mode === 'all' ? 'bills.title' : `bills.${mode}Title`)}</h2>
           <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-            {t('bills.help')}
+            {t(mode === 'all' ? 'bills.help' : `bills.${mode}Help`)}
           </p>
         </div>
-        <button className="hbtn" onClick={() => { setEditing('new'); setForm(EMPTY); }}>+ {t('bills.new')}</button>
+        <button className="hbtn" onClick={() => { setEditing('new'); setForm({ ...EMPTY, [mode]: true }); }}>+ {t('bills.new')}</button>
       </div>
       <div className="panel-body">
-        {editing === 'new' && (
+        {mode !== 'all' && activeBills.length > 0 && (
+          <div className="cards" style={{ marginBottom: 16 }}>
+            <div className="card">
+              <div className="card-label">{t('bills.monthlyEstimate')}</div>
+              <div className="card-value">{fmtMoney(Math.round(yearly / 12))}</div>
+            </div>
+            <div className="card">
+              <div className="card-label">{t('bills.yearlyEstimate')}</div>
+              <div className="card-value">{fmtMoney(yearly)}</div>
+            </div>
+          </div>
+        )}
+
+        {editing === 'new' && mode !== 'subscription' && (
           <div className="btn-row" style={{ marginBottom: 10 }}>
             <span style={{ fontSize: 12, color: 'var(--muted)', alignSelf: 'center' }}>{t('bills.presets')}</span>
             {PRESETS.map(p => (
@@ -125,13 +148,19 @@ export default function ContasAPagar({ cats, toast }) {
                 onChange={e => setForm(f => ({ ...f, match_pattern: e.target.value }))}
                 style={{ gridColumn: '1 / -1' }} />
             </div>
+            <div className="btn-row" style={{ marginBlock: 12 }}>
+              <label><input type="checkbox" checked={form.subscription}
+                onChange={e => setForm(f => ({ ...f, subscription: e.target.checked }))} /> {t('bills.flagSubscription')}</label>
+              <label><input type="checkbox" checked={form.essential}
+                onChange={e => setForm(f => ({ ...f, essential: e.target.checked }))} /> {t('bills.flagEssential')}</label>
+            </div>
             <div className="btn-row end">
               <button className="hbtn" onClick={() => { setEditing(null); setForm(EMPTY); }}>{t('common.cancel')}</button>
               <button className="hbtn" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }} onClick={save}>{t('common.save')}</button>
             </div>
           </div>
         )}
-        {data.bills.filter(b => !b.archived).map(b => {
+        {activeBills.map(b => {
           const st = statusOf(b);
           return (
             <div className="list-row" key={b.id}>
@@ -144,6 +173,8 @@ export default function ContasAPagar({ cats, toast }) {
                   {b.match_pattern
                     ? ` · ${t('bills.matches', { pattern: b.match_pattern })}`
                     : ` · ${t('bills.noMatch')}`}
+                  {b.subscription && mode !== 'subscription' && ` · ${t('bills.flagSubscription')}`}
+                  {b.essential && mode !== 'essential' && ` · ${t('bills.flagEssential')}`}
                   {' · '}<span style={{ color: st.color }}>{st.txt}</span>
                 </div>
               </div>
@@ -153,6 +184,7 @@ export default function ContasAPagar({ cats, toast }) {
                   description: b.description, valor: (b.amount_cents / 100).toFixed(2).replace('.', ','),
                   category: b.category, due_day: b.due_day, frequency: b.frequency,
                   due_month: b.due_month || 1, match_pattern: b.match_pattern,
+                  subscription: Boolean(b.subscription), essential: Boolean(b.essential),
                 });
               }}>{t('common.edit')}</button>
               <button className="hbtn" style={{ height: 28, fontSize: 12 }}
@@ -165,16 +197,16 @@ export default function ContasAPagar({ cats, toast }) {
             </div>
           );
         })}
-        {data.bills.filter(b => b.archived).map(b => (
+        {bills.filter(b => b.archived).map(b => (
           <div className="list-row" key={b.id} style={{ opacity: .55 }}>
             <div className="grow">{b.description} <span className="sub">({t('common.archivedTag')})</span></div>
             <button className="hbtn" style={{ height: 28, fontSize: 12 }}
               onClick={() => call('PATCH', { id: b.id, archived: false }, t('bills.restored'))}>{t('common.restore')}</button>
           </div>
         ))}
-        {!data.bills.length && !editing && (
+        {!bills.length && !editing && (
           <div className="empty">
-            {t('bills.empty')}
+            {t(mode === 'all' ? 'bills.empty' : `bills.${mode}Empty`)}
           </div>
         )}
       </div>

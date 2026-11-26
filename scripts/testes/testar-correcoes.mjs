@@ -550,6 +550,18 @@ secao('13. PUT /api/bills valida bill_id e ref (antes: 500 com stack de FK)');
   const conta = (criada.body.bills || []).find(b => b.description === 'Conta de teste');
   ok(!!conta, 'conta encontrada na resposta', criada.body.bills?.length);
 
+  eq(conta?.subscription, 0, 'conta nova sem marcação começa fora de Assinaturas');
+  eq(conta?.essential, 0, 'conta nova sem marcação começa fora de Gastos essenciais');
+  const patch = body => call(billsRoute.PATCH, { id: conta?.id, ...body }, 'http://local/api/bills', 'PATCH');
+  const marcada = await patch({ subscription: true, essential: true });
+  eq(marcada.status, 200, 'uma mesma conta pode receber as duas marcações');
+  const arquivada = await patch({ archived: true });
+  const salva = arquivada.body.bills?.find(b => b.id === conta?.id);
+  eq(salva?.subscription, 1, 'arquivar preserva a marcação de assinatura');
+  eq(salva?.essential, 1, 'arquivar preserva a marcação de despesa essencial');
+  await patch({ archived: false });
+
+
   const chamar = (body) => call(billsRoute.PUT, body, 'http://local/api/bills', 'PUT');
 
   const inexistente = await chamar({ bill_id: 999999, ref: '2026-07', paid: true });
