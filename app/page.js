@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { computeInsights, localIsoDate, localIsoMonth } from '@/lib/insights';
+import { categoryBudget, computeInsights, localIsoDate, localIsoMonth } from '@/lib/insights';
 import RevisaoMassa from '@/components/RevisaoMassa';
 import ResumoPainel from '@/components/ResumoPainel';
 import FechamentoMensal from '@/components/FechamentoMensal';
@@ -137,9 +137,12 @@ export default function Dashboard() {
   const insights = useMemo(() => {
     if (!txs || !dismissed) return [];
     return computeInsights({ transactions: txs, goals, cards, billOccurrences, catLabel: labelOf, categorias: catList })
-      .filter(i => !dismissed.has(i.id))
-      .slice(0, 3);
+      .filter(i => !dismissed.has(i.id));
   }, [txs, goals, cards, billOccurrences, dismissed, labelOf, catList]);
+
+  const budgetAlerts = insights.filter(i => i.kind === 'limite_categoria');
+  const otherInsights = insights.filter(i => i.kind !== 'limite_categoria').slice(0, 3);
+  const visibleInsights = [...budgetAlerts, ...otherInsights];
 
   // vencimentos a exibir: atrasadas + próximas 45 dias, não pagas
   const upcomingBills = useMemo(() => {
@@ -359,7 +362,7 @@ export default function Dashboard() {
   // que a dobra já deixou com o total do ramo inteiro.
   const spentByCat = useMemo(() => {
     const map = {};
-    (txs || []).filter(tx => tx.date.startsWith(effMonth) && tx.amount_cents < 0 && !tx.transfer)
+    (txs || []).filter(tx => tx.date.startsWith(effMonth) && tx.amount_cents < 0 && !tx.transfer && tx.currency == null)
       .forEach(tx => { map[tx.category] = (map[tx.category] || 0) - tx.amount_cents; });
     return dobrar(map, catList);
   }, [txs, effMonth, catList]);
@@ -368,7 +371,7 @@ export default function Dashboard() {
   const prevMonth = effMonth ? addMonths(effMonth, -1) : '';
   const prevSpentByCat = useMemo(() => {
     const map = {};
-    (txs || []).filter(tx => tx.date.startsWith(prevMonth) && tx.amount_cents < 0 && !tx.transfer)
+    (txs || []).filter(tx => tx.date.startsWith(prevMonth) && tx.amount_cents < 0 && !tx.transfer && tx.currency == null)
       .forEach(tx => { map[tx.category] = (map[tx.category] || 0) - tx.amount_cents; });
     // Mesma dobra do mês corrente: sem isto, o rollover compararia o orçamento
     // da mãe contra um gasto que não conta os filhos, e sobraria dinheiro que
@@ -376,12 +379,9 @@ export default function Dashboard() {
     return dobrar(map, catList);
   }, [txs, prevMonth, catList]);
   const prevMonthHasData = useMemo(
-    () => (txs || []).some(tx => tx.date.startsWith(prevMonth)), [txs, prevMonth]);
-  const effectiveBudget = g => {
-    if (!g.rollover || !prevMonthHasData) return { budget: g.limit_cents, carry: 0 };
-    const carry = g.limit_cents - (prevSpentByCat[g.category] || 0);
-    return { budget: Math.max(g.limit_cents + carry, 0), carry };
-  };
+    () => (txs || []).some(tx => tx.currency == null && tx.date.startsWith(prevMonth)), [txs, prevMonth]);
+  const effectiveBudget = goal =>
+    categoryBudget(goal, prevSpentByCat[goal.category] || 0, prevMonthHasData);
 
   // "pode gastar hoje": só no mês corrente de verdade
   const dailyAllowance = useMemo(() => {
@@ -572,9 +572,9 @@ export default function Dashboard() {
       <SaudeFinanceira summary={summary} dailyAllowance={dailyAllowance} future={future}
         upcomingBills={upcomingBills} reviewCount={reviewCount} />
 
-      {insights.length > 0 && (
+      {visibleInsights.length > 0 && (
         <div className="insights-row">
-          {insights.map(i => (
+          {visibleInsights.map(i => (
             <div key={i.id} className={`insight-card sev-${i.severity}`}>
               <button className="insight-x" title={t('insight.dismiss')}
                 onClick={() => dismissInsight(i.id)}>✕</button>
@@ -667,9 +667,8 @@ export default function Dashboard() {
               {goals.map(g => {
                 const spent = spentByCat[g.category] || 0;
                 const { budget, carry } = effectiveBudget(g);
-                const base = budget || 1;
-                const pct = Math.min(spent / base * 100, 100);
-                const realPct = spent / base * 100;
+                const realPct = budget ? spent / budget * 100 : spent ? 100 : 0;
+                const pct = Math.min(realPct, 100);
                 return (
                   <div key={g.category}>
                     <div className="goal-row">
@@ -686,7 +685,7 @@ export default function Dashboard() {
                       <span className="nums" title={carry
                         ? t('dash.goalCarryTitle', { goal: fmtMoney(g.limit_cents), sign: carry > 0 ? '+' : '−', carry: fmtMoney(Math.abs(carry)) })
                         : undefined}>
-                        {fmtMoney(spent)} / {fmtMoney(budget)} ({realPct.toFixed(0)}%)
+                        {fmtMoney(spent)} / {fmtMoney(budget)} {budget > 0 && ` (${realPct.toFixed(0)}%)`}
                       </span>
                       <button className="goal-del" title={t('dash.removeGoal')}
                         onClick={() => saveGoal(g.category, '0')}>✕</button>
