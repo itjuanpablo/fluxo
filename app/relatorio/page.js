@@ -3,17 +3,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { t, makeCatLabeler } from '@/lib/i18n';
 import { localIsoMonth } from '@/lib/insights';
-import { dobrar, apenasRaizes } from '@/lib/arvore-categorias';
-import { fmtMoney, fmtDayMonth, fmtMonthLong, fmtToday } from '@/lib/format';
+import { dobrar, apenasRaizes, filhosDe } from '@/lib/arvore-categorias';
+import { fmtMoney, fmtDayMonth, fmtMonthLong, fmtToday, fmtMoneyIn, currencyCode } from '@/lib/format';
 import AcoesCabecalho from '@/components/AcoesCabecalho';
 
 const addMonths = (ym, k) => {
   const y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + k;
-  return `${y + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`;
+  return `${y + Math.floor(m / 12)}-${String(((m % 12 + 12) % 12) + 1).padStart(2, '0')}`;
 };
 
-function monthStats(txs, ym, catList) {
-  const mts = txs.filter(tx => tx.date.startsWith(ym) && !tx.transfer);
+function periodStats(txs, start, end, catList) {
+  const mts = txs.filter(tx => tx.date.slice(0, 7) >= start && tx.date.slice(0, 7) <= end && !tx.transfer);
   const bruto = {};
   mts.filter(tx => tx.amount_cents < 0)
     .forEach(tx => { bruto[tx.category] = (bruto[tx.category] || 0) - tx.amount_cents; });
@@ -34,6 +34,8 @@ function monthStats(txs, ym, catList) {
 
 export default function Relatorio() {
   const [mes, setMes] = useState(null);
+  const [period, setPeriod] = useState(1);
+  const [currency, setCurrency] = useState('');
   const [txs, setTxs] = useState(null);
   const [colors, setColors] = useState({});
   const [emojis, setEmojis] = useState({});
@@ -47,7 +49,7 @@ export default function Relatorio() {
     const p = new URLSearchParams(window.location.search).get('mes');
     // localIsoMonth, não toISOString: em UTC−3, abrir o relatório em 31/12 às
     // 21h caía em janeiro — mês sem lançamento nenhum, relatório em branco.
-    setMes(/^\d{4}-\d{2}$/.test(p || '') ? p : localIsoMonth());
+    setMes(/^\d{4}-(0[1-9]|1[0-2])$/.test(p || '') ? p : localIsoMonth());
     Promise.all([fetch('/api/transactions'), fetch('/api/goals'), fetch('/api/categories')])
       .then(async ([tRes, g, c]) => {
         const td = await tRes.json();
@@ -59,9 +61,15 @@ export default function Relatorio() {
 
   const data = useMemo(() => {
     if (!txs || !mes) return null;
-    const cur = monthStats(txs, mes, catList);
+    const scoped = txs.filter(tx => (tx.currency ?? '') === currency);
+    const start = addMonths(mes, 1 - period);
+    const cur = periodStats(scoped, start, mes, catList);
+    const months = period === 1 ? [] : Array.from({ length: period }, (_, i) => {
+      const month = addMonths(start, i);
+      return { month, out: periodStats(scoped, month, month, catList).out };
+    });
     const prevYm = addMonths(mes, -1);
-    const prev = monthStats(txs, prevYm, catList);
+    const prev = periodStats(scoped, prevYm, prevYm, catList);
     const catRows = Object.entries(cur.cats).sort((a, b) => b[1] - a[1]).map(([cat, v]) => ({
       cat, v,
       pct: cur.out ? v / cur.out * 100 : 0,
@@ -70,18 +78,21 @@ export default function Relatorio() {
     // Orçamento usa `catsDetalhe`, não `cats`: a meta pode estar numa
     // subcategoria, e essa não aparece entre as raízes. Meta na mãe encontra
     // ali o total do ramo inteiro, que é o que o usuário orçou.
-    const budget = goals.map(g => {
+    const budget = (period === 1 && !currency ? goals : []).map(g => {
       const carry = g.rollover && prev.n ? g.limit_cents - (prev.catsDetalhe[g.category] || 0) : 0;
       const eff = Math.max(g.limit_cents + carry, 0);
       const spent = cur.catsDetalhe[g.category] || 0;
       return { ...g, eff, carry, spent, saldo: eff - spent };
     });
-    return { cur, prev, prevYm, catRows, budget };
-  }, [txs, mes, goals, catList]);
+    return { cur, prev, prevYm, catRows, budget, start, months };
+  }, [txs, mes, goals, catList, period, currency]);
 
   if (!data) return <div className="container"><div className="loading">{t('common.loading')}</div></div>;
-  const { cur, prev, prevYm, catRows, budget } = data;
-  const deltaOut = prev.out ? ((cur.out - prev.out) / prev.out * 100) : null;
+  const { cur, prev, prevYm, catRows, budget, start, months } = data;
+  const monthly = period === 1;
+  const money = cents => currency ? fmtMoneyIn(cents, currency) : fmtMoney(cents);
+  const currencies = [...new Set(txs.map(tx => tx.currency).filter(Boolean))].sort();
+  const deltaOut = monthly && prev.out ? ((cur.out - prev.out) / prev.out * 100) : null;
 
   return (
     <div className="container" style={{ maxWidth: 860 }}>
@@ -95,49 +106,86 @@ export default function Relatorio() {
         </AcoesCabecalho>
       </header>
 
+      <div className="btn-row no-print" style={{ marginTop: 12 }}>
+        <label>
+          {t('report.period')}{' '}
+          <select className="control" value={period} onChange={e => setPeriod(Number(e.target.value))}>
+            {[1, 6, 12].map(n => <option key={n} value={n}>{t(`report.period${n}`)}</option>)}
+          </select>
+        </label>
+        {currencies.length > 0 && <label>
+          {t('settings.currency')}{' '}
+          <select className="control" value={currency} onChange={e => setCurrency(e.target.value)}>
+            <option value="">{currencyCode()}</option>
+            {currencies.map(code => <option key={code}>{code}</option>)}
+          </select>
+        </label>}
+      </div>
+
       <div style={{ margin: '8px 0 20px' }}>
         <h1 style={{ fontSize: 24, letterSpacing: '-.02em' }}>
-          {t('report.heading', { month: fmtMonthLong(mes) })}
+          {monthly ? t('report.heading', { month: fmtMonthLong(mes) }) : `${fmtMonthLong(start)} – ${fmtMonthLong(mes)}`}
         </h1>
         <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>
-          {t('report.generated', { date: fmtToday(), n: cur.n })}
+          {t('report.generated', { date: fmtToday(), n: cur.n })} · {currency || currencyCode()}
         </div>
       </div>
 
       <div className="cards" style={{ marginBottom: 20 }}>
         <div className="card">
           <div className="card-label">{t('dash.income')}</div>
-          <div className="card-value pos">{fmtMoney(cur.in)}</div>
+          <div className="card-value pos">{money(cur.in)}</div>
         </div>
         <div className="card">
           <div className="card-label">{t('dash.expenses')}</div>
-          <div className="card-value neg">{fmtMoney(cur.out)}</div>
+          <div className="card-value neg">{money(cur.out)}</div>
+          {!monthly && <div className="card-sub">{t('report.monthlyAverage', { value: money(Math.round(cur.out / period)) })}</div>}
           {deltaOut != null && (
             <div className="card-sub">{deltaOut >= 0 ? '+' : ''}{deltaOut.toFixed(0)}% {t('report.vsMonth', { month: fmtMonthLong(prevYm) })}</div>
           )}
         </div>
         <div className="card">
-          <div className="card-label">{t('report.monthBalance')}</div>
-          <div className={`card-value ${cur.in - cur.out >= 0 ? 'pos' : 'neg'}`}>{fmtMoney(cur.in - cur.out)}</div>
+          <div className="card-label">{t(monthly ? 'report.monthBalance' : 'report.periodBalance')}</div>
+          <div className={`card-value ${cur.in - cur.out >= 0 ? 'pos' : 'neg'}`}>{money(cur.in - cur.out)}</div>
         </div>
       </div>
+
+      {!monthly && <div className="panel" style={{ marginBottom: 16 }}>
+        <div className="panel-head"><h2>{t('report.monthlyExpenses')}</h2></div>
+        <div className="panel-body">
+          <table>
+            <thead><tr><th>{t('report.period')}</th><th className="amount">{t('dash.expenses')}</th></tr></thead>
+            <tbody>{months.map(row => (
+              <tr key={row.month}><td>{fmtMonthLong(row.month)}</td><td className="amount">{money(row.out)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </div>}
 
       <div className="panel" style={{ marginBottom: 16 }}>
         <div className="panel-head"><h2>{t('dash.byCategory')}</h2></div>
         <div className="panel-body">
           <table style={{ fontSize: 13 }}>
-            <thead><tr><th>{t('common.category')}</th><th style={{ textAlign: 'right' }}>{t('common.value')}</th><th style={{ textAlign: 'right' }}>{t('report.pctOut')}</th><th style={{ textAlign: 'right' }}>{t('report.vsPrevMonth')}</th></tr></thead>
+            <thead><tr><th>{t('common.category')}</th><th style={{ textAlign: 'right' }}>{t('common.value')}</th><th style={{ textAlign: 'right' }}>{t('report.pctOut')}</th>{monthly && <th style={{ textAlign: 'right' }}>{t('report.vsPrevMonth')}</th>}</tr></thead>
             <tbody>
-              {catRows.map(r => (
+              {catRows.flatMap(r => [
                 <tr key={r.cat}>
                   <td><span className="dot" style={{ background: colors[r.cat], marginRight: 8 }} />{emojis[r.cat] ? `${emojis[r.cat]} ` : ''}{labelOf(r.cat)}</td>
-                  <td className="amount">{fmtMoney(r.v)}</td>
+                  <td className="amount">{money(r.v)}</td>
                   <td style={{ textAlign: 'right', color: 'var(--muted)' }}>{r.pct.toFixed(1)}%</td>
-                  <td style={{ textAlign: 'right', color: r.delta == null ? 'var(--muted)' : r.delta > 0 ? 'var(--red)' : 'var(--green)' }}>
-                    {r.delta == null ? '—' : `${r.delta > 0 ? '+' : ''}${fmtMoney(r.delta)}`}
-                  </td>
-                </tr>
-              ))}
+                  {monthly && <td style={{ textAlign: 'right', color: r.delta == null ? 'var(--muted)' : r.delta > 0 ? 'var(--red)' : 'var(--green)' }}>
+                    {r.delta == null ? '—' : `${r.delta > 0 ? '+' : ''}${money(r.delta)}`}
+                  </td>}
+                </tr>,
+                ...filhosDe(r.cat, catList).filter(child => cur.catsDetalhe[child.key] > 0).map(child => (
+                  <tr key={child.key}>
+                    <td style={{ paddingInlineStart: 24 }}>↳ {labelOf(child.key)}</td>
+                    <td className="amount">{money(cur.catsDetalhe[child.key])}</td>
+                    <td style={{ textAlign: 'right' }}>{(cur.catsDetalhe[child.key] / cur.out * 100).toFixed(1)}%</td>
+                    {monthly && <td />}
+                  </tr>
+                )),
+              ])}
             </tbody>
           </table>
         </div>
@@ -169,7 +217,7 @@ export default function Relatorio() {
       )}
 
       <div className="panel" style={{ marginBottom: 16 }}>
-        <div className="panel-head"><h2>{t('report.top10')}</h2></div>
+        <div className="panel-head"><h2>{t(monthly ? 'report.top10' : 'report.periodTop10')}</h2></div>
         <div className="panel-body">
           <table style={{ fontSize: 13 }}>
             <tbody>
@@ -178,7 +226,7 @@ export default function Relatorio() {
                   <td style={{ color: 'var(--muted)', whiteSpace: 'nowrap' }}>{fmtDayMonth(tx.date)}</td>
                   <td>{tx.description}</td>
                   <td style={{ color: 'var(--muted)' }}>{labelOf(tx.category)}</td>
-                  <td className="amount">{fmtMoney(-tx.amount_cents)}</td>
+                  <td className="amount">{money(-tx.amount_cents)}</td>
                 </tr>
               ))}
             </tbody>
