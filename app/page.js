@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { categoryBudget, computeInsights, localIsoDate, localIsoMonth } from '@/lib/insights';
 import RevisaoMassa from '@/components/RevisaoMassa';
 import ResumoPainel from '@/components/ResumoPainel';
@@ -44,7 +44,7 @@ export default function Dashboard() {
   const [showMonthlyReview, setShowMonthlyReview] = useState(false);
   const [showImportHub, setShowImportHub] = useState(false);
   const [emojis, setEmojis] = useState({});
-  const [quickAdd, setQuickAdd] = useState(null); // 'despesa' | 'receita' | null
+  const [quickAdd, setQuickAdd] = useState(null); // 'despesa' | 'receita' | 'frase' | null
   const [userName, setUserName] = useState('');
   const [billOccurrences, setBillOccurrences] = useState([]);
   const [modal, setModal] = useState(null); // 'rules' | 'batches' | null
@@ -60,7 +60,6 @@ export default function Dashboard() {
   const [limit, setLimit] = useState(50);
   const [goalCat, setGoalCat] = useState('');
   const [goalVal, setGoalVal] = useState('');
-  const fileRef = useRef(null);
 
   // categoria circula como CHAVE; o nome exibido vem da lista da API
   const labelOf = useMemo(() => makeCatLabeler(catList), [catList]);
@@ -540,37 +539,35 @@ export default function Dashboard() {
             {userName || t('dash.setName')}
           </button>
         </div>
-        <div className="btn-row">
+      </div>
+
+      <ResumoPainel summary={summary} outrasMoedas={outrasMoedas} future={future}
+        reviewCount={reviewCount} upcomingBills={upcomingBills}
+        onReview={() => setShowReview(true)} onMonthlyReview={() => setShowMonthlyReview(true)}>
+        <div className="dashboard-actions btn-row">
+          <button className={`hbtn dashboard-import ${drag ? 'dragover' : ''}`}
+            disabled={busy} onClick={() => setShowImportHub(true)}
+            onDragOver={e => { e.preventDefault(); if (!busy) setDrag(true); }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={e => {
+              e.preventDefault();
+              setDrag(false);
+              if (!busy) upload(e.dataTransfer.files);
+            }}>
+            <span aria-hidden="true">⇪</span> {busy ? t('import.processing') : t('import.dashboardAction')}
+          </button>
           <button className="hbtn" style={{ color: 'var(--red)' }} title={t('dash.shortcutExpense')}
             onClick={() => setQuickAdd('despesa')}>− {t('dash.expense')}</button>
           <button className="hbtn" style={{ color: 'var(--green)' }} title={t('dash.shortcutIncome')}
             onClick={() => setQuickAdd('receita')}>+ {t('dash.incomeEntry')}</button>
+          <a className="hbtn" href={`/relatorio?mes=${effMonth}`}>📄 {t('report.title')}</a>
+          <button className="hbtn" onClick={() => setQuickAdd('frase')}>{t('askFluxo.title')}</button>
+          {busy && <progress className="dashboard-import-progress" value={progress} max={100}
+            aria-label={t('import.processing')} />}
         </div>
-      </div>
-
-      <div
-        className={`dropzone ${drag ? 'dragover' : ''} ${busy ? 'busy' : ''}`}
-        onClick={() => setShowImportHub(true)}
-        onDragOver={e => { e.preventDefault(); setDrag(true); }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={e => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}
-      >
-        <div className="dropzone-icon">⇪</div>
-        <h3>{busy ? t('import.processing') : t('import.dropzone')}</h3>
-        <p>{t('import.hintPrefix')}<b>{t('import.hintClick')}</b>{t('import.hintSuffix')}</p>
-        <input ref={fileRef} type="file" multiple accept=".pdf,.ofx,.csv,.txt"
-          onChange={e => { upload(e.target.files); e.target.value = ''; }} />
-        <div className="progress-bar" style={{ width: `${progress}%` }} />
-      </div>
+      </ResumoPainel>
 
       {showImportHub && <CentralImportacao onClose={() => setShowImportHub(false)} onImport={upload} />}
-
-      <ResumoPainel summary={summary} outrasMoedas={outrasMoedas} future={future}
-        reviewCount={reviewCount} upcomingBills={upcomingBills}
-        onReview={() => setShowReview(true)} onMonthlyReview={() => setShowMonthlyReview(true)} />
-
-      <SaudeFinanceira summary={summary} dailyAllowance={dailyAllowance} future={future}
-        upcomingBills={upcomingBills} reviewCount={reviewCount} />
 
       {visibleInsights.length > 0 && (
         <div className="insights-row">
@@ -593,6 +590,9 @@ export default function Dashboard() {
           ))}
         </div>
       )}
+
+      <SaudeFinanceira summary={summary} dailyAllowance={dailyAllowance} future={future}
+        upcomingBills={upcomingBills} reviewCount={reviewCount} />
 
       <div className="grid">
         <div className="left-col">
@@ -641,8 +641,6 @@ export default function Dashboard() {
           <div className="panel">
             <div className="panel-head">
               <h2>{t('dash.budget')}{effMonth ? ` · ${fmtMonthLong(effMonth)}` : ''}</h2>
-              <a className="hbtn" style={{ height: 26, fontSize: 11.5, textDecoration: 'none' }}
-                href={`/relatorio?mes=${effMonth}`}>📄 {t('report.title')}</a>
             </div>
             <div className="panel-body">
               {dailyAllowance && (
@@ -861,7 +859,7 @@ export default function Dashboard() {
                   titulo={t('empty.dashTitle')}
                   texto={t('empty.dashText')}
                   nota={t('empty.dashPrivacy')}
-                  acao={{ label: t('empty.dashAction'), onClick: () => fileRef.current?.click() }} />
+                  acao={{ label: t('empty.dashAction'), onClick: () => setShowImportHub(true) }} />
               ) : (search || catFilter || typeFilter) ? (
                 <EstadoVazio inline icone="🔍"
                   titulo={t('empty.searchTitle')}
@@ -928,7 +926,7 @@ export default function Dashboard() {
       )}
 
       {quickAdd && (
-        <LancamentoRapido tipo={quickAdd} categories={categories} emojis={emojis} label={labelOf}
+        <LancamentoRapido key={quickAdd} tipo={quickAdd} rules={rules} categories={categories} emojis={emojis} label={labelOf}
           onClose={() => setQuickAdd(null)}
           onDone={async r => {
             if (r.error) { toast(r.error, '⚠️', true); return; }

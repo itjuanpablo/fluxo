@@ -2,21 +2,43 @@
 
 import { useState } from 'react';
 import { t, catLabel } from '@/lib/i18n';
+import { categorize } from '@/lib/categorizer';
+import { localIsoDate } from '@/lib/insights';
+import { rascunhoDespesa } from '@/lib/rascunho-despesa';
 import { CAT } from '@/lib/categories';
 import { currencySymbol, parseAmountToCents } from '@/lib/format';
 
 // Lançamento manual rápido, estilo Organizze: despesa ou receita em 4 campos.
 // `label` resolve chave de categoria → nome exibido (a página passa o resolvedor
 // montado com a lista da API; sem ele, cai no dicionário das canônicas).
-export default function LancamentoRapido({ tipo, categories, emojis = {}, label = catLabel, onClose, onDone }) {
+export default function LancamentoRapido({ tipo, rules = [], categories, emojis = {}, label = catLabel, onClose, onDone }) {
   const [valor, setValor] = useState('');
   const [desc, setDesc] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(localIsoDate);
   const [cat, setCat] = useState(tipo === 'receita' ? CAT.INCOME : '');
   const [busy, setBusy] = useState(false);
-  const isDespesa = tipo === 'despesa';
+  const [readingPhrase, setReadingPhrase] = useState(tipo === 'frase');
+  const [phrase, setPhrase] = useState('');
+  const [phraseError, setPhraseError] = useState(false);
+  const isDespesa = tipo !== 'receita';
+
+  function previewPhrase(event) {
+    event.preventDefault();
+    const draft = rascunhoDespesa(phrase);
+    if (!draft) {
+      setPhraseError(true);
+      return;
+    }
+    const suggested = categorize(draft.desc, rules);
+    setValor(draft.valor);
+    setDesc(draft.desc);
+    setDate(draft.date);
+    setCat(Object.hasOwn(categories, suggested) ? suggested : '');
+    setReadingPhrase(false);
+  }
 
   async function save() {
+    if (busy) return;
     // valor sempre em módulo: o sinal vem do tipo de lançamento
     const cents = Math.abs(parseAmountToCents(valor) ?? NaN);
     if (!isFinite(cents) || !cents) return onDone({ error: t('common.invalidAmount') });
@@ -40,15 +62,25 @@ export default function LancamentoRapido({ tipo, categories, emojis = {}, label 
 
   return (
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ maxWidth: 420 }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="quick-entry-title" style={{ maxWidth: 420 }}>
         <div className="modal-head">
-          <h3 style={{ color: isDespesa ? 'var(--red)' : 'var(--green)' }}>
-            {isDespesa ? t('quick.title.expense') : t('quick.title.income')}
+          <h3 id="quick-entry-title" style={{ color: isDespesa ? 'var(--red)' : 'var(--green)' }}>
+            {readingPhrase ? t('askFluxo.title') : isDespesa ? t('quick.title.expense') : t('quick.title.income')}
           </h3>
-          <button className="modal-close" onClick={onClose}>✕</button>
+          <button className="modal-close" aria-label={t('common.close')} onClick={onClose}>✕</button>
         </div>
         <div className="modal-body" style={{ padding: 20 }}>
-          <div className="cat-editor" style={{ margin: 0, background: 'none', padding: 0 }}>
+          {readingPhrase ? (
+            <form className="cat-editor" style={{ margin: 0, background: 'none', padding: 0 }} onSubmit={previewPhrase}>
+              <label htmlFor="fluxo-phrase">{t('askFluxo.help', { currency: currencySymbol() })}</label>
+              <input autoFocus id="fluxo-phrase" value={phrase} maxLength={160}
+                placeholder={t('askFluxo.example')}
+                onChange={e => { setPhrase(e.target.value); setPhraseError(false); }} />
+              {phraseError && <p role="alert" style={{ color: 'var(--red)' }}>{t('askFluxo.error')}</p>}
+              <button className="hbtn" type="submit" disabled={!phrase.trim()}>{t('askFluxo.preview')}</button>
+            </form>
+          ) : <div className="cat-editor" style={{ margin: 0, background: 'none', padding: 0 }}>
+            {tipo === 'frase' && <p>{t('askFluxo.review')}</p>}
             <input autoFocus placeholder={t('common.amountPlaceholder', { symbol: currencySymbol() })} inputMode="decimal"
               style={{ fontSize: 22, fontWeight: 700, textAlign: 'center' }}
               value={valor} onChange={e => setValor(e.target.value)}
@@ -71,7 +103,7 @@ export default function LancamentoRapido({ tipo, categories, emojis = {}, label 
                 fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>
               {busy ? t('common.saving') : t('quick.submit')}
             </button>
-          </div>
+          </div>}
         </div>
       </div>
     </div>

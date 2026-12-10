@@ -7,21 +7,11 @@ import { fmtMoney, fmtMoneyIn } from '@/lib/format';
 // dados e fluxos, não a apresentação dos quatro indicadores e suas ações.
 export default function ResumoPainel({
   summary, outrasMoedas, future, reviewCount, upcomingBills,
-  onReview, onMonthlyReview,
+  onReview, onMonthlyReview, children,
 }) {
   return (
     <>
-      <div className="cards">
-        <div className="card">
-          <div className="card-label"><span className="dot" style={{ background: 'var(--green)' }} />{t('dash.income')}</div>
-          <div className="card-value pos">{fmtMoney(summary.totIn)}</div>
-          <div className="card-sub">{tn(summary.nIn, 'import.tx')}</div>
-        </div>
-        <div className="card">
-          <div className="card-label"><span className="dot" style={{ background: 'var(--red)' }} />{t('dash.expenses')}</div>
-          <div className="card-value neg">{fmtMoney(summary.totOut)}</div>
-          <div className="card-sub">{tn(summary.nOut, 'import.tx')}</div>
-        </div>
+      <div className="cards dashboard-summary">
         <div className="card balance-card">
           <div className="card-label"><span className="dot" style={{ background: 'var(--accent)' }} />{t('dash.balance')}</div>
           <div className={`card-value ${summary.bal >= 0 ? 'pos' : 'neg'}`}>{fmtMoney(summary.bal)}</div>
@@ -33,6 +23,16 @@ export default function ResumoPainel({
             </div>
           ))}
         </div>
+        <div className="card">
+          <div className="card-label"><span className="dot" style={{ background: 'var(--green)' }} />{t('dash.income')}</div>
+          <div className="card-value pos">{fmtMoney(summary.totIn)}</div>
+          <div className="card-sub">{tn(summary.nIn, 'import.tx')}</div>
+        </div>
+        <div className="card">
+          <div className="card-label"><span className="dot" style={{ background: 'var(--red)' }} />{t('dash.expenses')}</div>
+          <div className="card-value neg">{fmtMoney(summary.totOut)}</div>
+          <div className="card-sub">{tn(summary.nOut, 'import.tx')}</div>
+        </div>
         <div className="card projection-card">
           <div className="card-label"><span className="dot" style={{ background: 'var(--amber)' }} />{t('dash.projection')}</div>
           <div className="card-value">{summary.proj != null ? fmtMoney(summary.proj) : '—'}</div>
@@ -42,6 +42,8 @@ export default function ResumoPainel({
           </div>
         </div>
       </div>
+
+      {children}
 
       {(reviewCount > 0 || upcomingBills.length > 0) && (
         <section className="action-tray" aria-label={t('dash.nextSteps')}>
