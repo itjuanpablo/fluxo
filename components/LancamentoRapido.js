@@ -5,13 +5,24 @@ import { t, catLabel } from '@/lib/i18n';
 import { categorize } from '@/lib/categorizer';
 import { localIsoDate } from '@/lib/insights';
 import { rascunhoDespesa } from '@/lib/rascunho-despesa';
+import { interpretarPergunta, responderPergunta } from '@/lib/pergunta';
+import RespostaFluxo from '@/components/RespostaFluxo';
 import { CAT } from '@/lib/categories';
 import { currencySymbol, parseAmountToCents } from '@/lib/format';
+
+const askErrors = () => ({
+  pergunta: t('askFluxo.error'),
+  periodo: t('askFluxo.errPeriod'),
+  periodos: t('askFluxo.errPeriods'),
+  varios: t('askFluxo.errMany'),
+  transferencias: t('askFluxo.errTransfers'),
+});
 
 // Lançamento manual rápido, estilo Organizze: despesa ou receita em 4 campos.
 // `label` resolve chave de categoria → nome exibido (a página passa o resolvedor
 // montado com a lista da API; sem ele, cai no dicionário das canônicas).
-export default function LancamentoRapido({ tipo, rules = [], categories, emojis = {}, label = catLabel, onClose, onDone }) {
+export default function LancamentoRapido({ tipo, rules = [], categories, emojis = {}, label = catLabel,
+  transactions = [], catList = [], month = '', onClose, onDone }) {
   const [valor, setValor] = useState('');
   const [desc, setDesc] = useState('');
   const [date, setDate] = useState(localIsoDate);
@@ -19,14 +30,20 @@ export default function LancamentoRapido({ tipo, rules = [], categories, emojis 
   const [busy, setBusy] = useState(false);
   const [readingPhrase, setReadingPhrase] = useState(tipo === 'frase');
   const [phrase, setPhrase] = useState('');
-  const [phraseError, setPhraseError] = useState(false);
+  const [phraseError, setPhraseError] = useState(null); // motivo da recusa
+  const [answer, setAnswer] = useState(null);
   const isDespesa = tipo !== 'receita';
 
-  function previewPhrase(event) {
-    event.preventDefault();
-    const draft = rascunhoDespesa(phrase);
+  // Despesa primeiro: "Gastei 35,50 no mercado" registra; o resto é pergunta.
+  function readPhrase(text) {
+    setPhrase(text);
+    setPhraseError(null);
+    setAnswer(null);
+    const draft = rascunhoDespesa(text);
     if (!draft) {
-      setPhraseError(true);
+      const consulta = interpretarPergunta(text, { categorias: catList });
+      if (consulta.erro) setPhraseError(consulta.erro);
+      else setAnswer(responderPergunta(consulta, transactions, { categorias: catList, mesPadrao: month }));
       return;
     }
     const suggested = categorize(draft.desc, rules);
@@ -71,13 +88,21 @@ export default function LancamentoRapido({ tipo, rules = [], categories, emojis 
         </div>
         <div className="modal-body" style={{ padding: 20 }}>
           {readingPhrase ? (
-            <form className="cat-editor" style={{ margin: 0, background: 'none', padding: 0 }} onSubmit={previewPhrase}>
+            <form className="cat-editor" style={{ margin: 0, background: 'none', padding: 0 }} onSubmit={e => { e.preventDefault(); readPhrase(phrase); }}>
               <label htmlFor="fluxo-phrase">{t('askFluxo.help', { currency: currencySymbol() })}</label>
               <input autoFocus id="fluxo-phrase" value={phrase} maxLength={160}
                 placeholder={t('askFluxo.example')}
-                onChange={e => { setPhrase(e.target.value); setPhraseError(false); }} />
-              {phraseError && <p role="alert" style={{ color: 'var(--red)' }}>{t('askFluxo.error')}</p>}
-              <button className="hbtn" type="submit" disabled={!phrase.trim()}>{t('askFluxo.preview')}</button>
+                onChange={e => { setPhrase(e.target.value); setPhraseError(null); setAnswer(null); }} />
+              {phraseError && <p role="alert" style={{ color: 'var(--red)' }}>{askErrors()[phraseError]}</p>}
+              <button className="hbtn" type="submit" disabled={!phrase.trim()}>{t('askFluxo.submit')}</button>
+              {!answer && (
+                <div className="ask-examples">
+                  {[t('askFluxo.ex1'), t('askFluxo.ex2'), t('askFluxo.ex3'), t('askFluxo.ex4')].map(ex => (
+                    <button key={ex} type="button" onClick={() => readPhrase(ex)}>{ex}</button>
+                  ))}
+                </div>
+              )}
+              {answer && <RespostaFluxo r={answer} label={label} />}
             </form>
           ) : <div className="cat-editor" style={{ margin: 0, background: 'none', padding: 0 }}>
             {tipo === 'frase' && <p>{t('askFluxo.review')}</p>}

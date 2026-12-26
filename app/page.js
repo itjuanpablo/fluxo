@@ -921,6 +921,7 @@ export default function Dashboard() {
 
       {quickAdd && (
         <LancamentoRapido key={quickAdd} tipo={quickAdd} rules={rules} categories={categories} emojis={emojis} label={labelOf}
+          transactions={txs || []} catList={catList} month={month}
           onClose={() => setQuickAdd(null)}
           onDone={async r => {
             if (r.error) { toast(r.error, '⚠️', true); return; }

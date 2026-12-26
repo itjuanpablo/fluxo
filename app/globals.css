@@ -362,6 +362,17 @@ tbody tr:hover { background: var(--surface-2); }
 .list-row:last-child { border-bottom: 0; }
 .list-row .grow { flex: 1; min-width: 0; }
 .list-row .sub { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+
+/* Resposta do Pergunte ao Fluxo */
+.answer { margin-top: 16px; }
+.answer > .sub { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin: 0; }
+.answer > p.sub { margin-top: 10px; }
+.answer-total { font-size: 26px; font-weight: 700; margin: 4px 0; }
+.ask-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-examples button {
+  background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 999px;
+  padding: 6px 10px; font-size: 12px; font-family: inherit; cursor: pointer; text-align: left;
+}
 .danger-btn {
   background: var(--surface-2); border: 1px solid var(--border); color: var(--red);
   border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit;
@@ -935,6 +946,8 @@ html.privacy .future-row .v,
 html.privacy .sumbox-value,
 html.privacy .acc-card .big,
 html.privacy .insight-detail,
+html.privacy .answer-total,
+html.privacy .answer-money,
 html.privacy .list-row .sub {
   filter: blur(8px);
   user-select: none;
