@@ -29,10 +29,12 @@ export const dynamic = 'force-dynamic';
  *
  * `headers()` é lido dentro de try: em contextos estáticos ele lança, e um app
  * sem idioma detectado ainda funciona — um app que não renderiza, não.
+ * O `await` é obrigatório desde o Next 15: sem ele o erro cairia neste mesmo
+ * try e a detecção do idioma pararia de funcionar sem nenhum aviso.
  */
-function currentSettings() {
+async function currentSettings() {
   try {
-    setBrowserLocale(localeFromAcceptLanguage(headers().get('accept-language')));
+    setBrowserLocale(localeFromAcceptLanguage((await headers()).get('accept-language')));
   } catch {}
   return localeSettings(getDb());
 }
@@ -40,7 +42,7 @@ function currentSettings() {
 // generateMetadata, e não `export const metadata`: constante é avaliada uma vez
 // na carga do módulo e ficaria presa no idioma daquele instante.
 export async function generateMetadata() {
-  currentSettings();
+  await currentSettings();
   return {
     title: t('app.title'),
     description: t('app.description'),
@@ -71,8 +73,8 @@ try {
 } catch (e) {}
 `;
 
-export default function RootLayout({ children }) {
-  const { locale, currency } = currentSettings();
+export default async function RootLayout({ children }) {
+  const { locale, currency } = await currentSettings();
 
   // Este <script> é o que faz a troca de idioma funcionar sem mismatch de
   // hidratação: ele roda durante o parse do HTML, ANTES do React hidratar, e é

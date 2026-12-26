@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Verificador de i18n: roda com `node scripts/verificar-i18n.mjs`.
+// Verificador de i18n: roda com `node scripts/testes/verificar-i18n.mjs`.
 //
 // Por que existe: `t()` cai no dicionário pt-BR quando a chave falta no locale
 // ativo. Isso evita tela quebrada, mas esconde tradução esquecida: quem usa o

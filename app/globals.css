@@ -521,7 +521,7 @@ tr:hover .cell-editable { border-bottom-color: var(--border); }
    Apertar o padding resolveria hoje e voltaria a quebrar no idioma seguinte —
    a mesma armadilha de medir palavra. Com quebra, o que não couber desce uma
    linha, em qualquer língua. Por isso a regra vale para TODA fileira de
-   botões, não só a do cartão (ver scripts/testar-correcoes.mjs, seção 15). */
+   botões, não só a do cartão (ver scripts/testes/testar-correcoes.mjs, seção 15). */
 /* ── Conversor de moedas ─────────────────────────────────────────────────
    Dois blocos empilhados em vez de uma fileira de controles: é o formato que
    todo conversor usa, e não por moda — o valor é o protagonista, e a moeda é

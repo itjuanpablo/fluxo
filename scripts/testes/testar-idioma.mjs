@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Testes da troca de idioma em runtime: `node scripts/testar-idioma.mjs`.
+// Testes da troca de idioma em runtime: `node scripts/testes/testar-idioma.mjs`.
 // Exit 1 se algo falhar. Roda sobre um banco descartável em /tmp — nunca toca
 // data/fluxo.db.
 //
@@ -205,6 +205,17 @@ sec('Migração v7 — instalação antiga volta a detectar');
     console.log(getSetting(getDb(), 'locale') ?? 'null');
   `);
   eq('escolha humana sobrevive à migração', preservado, 'es-AR');
+}
+
+sec('Next 15: o layout espera os cabeçalhos');
+{
+  // headers() é assíncrono e está num try que engole erro: sem `await`, a
+  // detecção do idioma pararia de funcionar sem nenhum aviso.
+  const layout = fs.readFileSync(path.join(ROOT, 'app/layout.js'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+  ok('headers() sempre com await', /\(await headers\(\)\)/.test(layout) && !/(?<!await )headers\(\)/.test(layout));
+  ok('currentSettings() sempre com await',
+    (layout.match(/await currentSettings\(\)/g) || []).length === 2 &&
+    (layout.match(/currentSettings\(\)/g) || []).length === 3);
 }
 
 sec('data/fluxo.db intacto');

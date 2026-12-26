@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Testes das correções da auditoria v4.1: `node scripts/testar-correcoes.mjs`
+// Testes das correções da auditoria v4.1: `node scripts/testes/testar-correcoes.mjs`
 // Sem framework — só Node e asserções explícitas. Exit 1 se algo falhar.
 //
 // Roda sempre sobre um banco DESCARTÁVEL em /tmp (FLUXO_DATA_DIR). data/fluxo.db
@@ -306,6 +306,10 @@ secao('4. Parcelas futuras — a regra do fallback bate no banco real');
 
 secao('5. GET /api/transactions devolve invoice_ref e batch_id');
 {
+  // Numa instalação nova o banco está vazio: o teste cria a própria linha.
+  await call(txRoute.POST, {
+    date: '2026-01-15', description: 'lançamento do teste', amount_cents: -1000, category: CAT.FOOD,
+  }, 'http://local/api/transactions');
   const { transactions } = await (await txRoute.GET()).json();
   ok(transactions.length > 0, 'devolve transações', transactions.length);
   const t0 = transactions[0];

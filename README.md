@@ -54,8 +54,8 @@ Para semear a primeira execução (útil ao instalar para outra pessoa):
 NEXT_PUBLIC_FLUXO_LOCALE=es-AR
 ```
 
-Verificação: `node scripts/verificar-i18n.mjs` confere que nenhuma frase ficou
-sem tradução; `node scripts/testar-idioma.mjs` garante que a troca funciona e
+Verificação: `node scripts/testes/verificar-i18n.mjs` confere que nenhuma frase ficou
+sem tradução; `node scripts/testes/testar-idioma.mjs` garante que a troca funciona e
 que a moeda não muda junto. Arquitetura em [`docs/i18n.md`](docs/i18n.md).
 
 ### Segunda instância
@@ -139,11 +139,11 @@ Sem framework, sem dependência: cada um é um `.mjs` executável que imprime o 
 verificou e devolve exit 1 se falhar.
 
 ```bash
-node scripts/testar-parsers.mjs        # parsers, perfis de banco, categorizador
-node scripts/testar-importacao.mjs     # pipeline: parse → categoriza → deduplica → grava
-node scripts/testar-api-categorias.mjs # rotas de categoria sobre cópia do banco
-node scripts/verificar-i18n.mjs        # paridade das chaves de tradução
-node scripts/testar-idioma.mjs         # troca de idioma; moeda não segue junto
+node scripts/testes/testar-parsers.mjs        # parsers, perfis de banco, categorizador
+node scripts/testes/testar-importacao.mjs     # pipeline: parse → categoriza → deduplica → grava
+node scripts/testes/testar-api-categorias.mjs # rotas de categoria sobre cópia do banco
+node scripts/testes/verificar-i18n.mjs        # paridade das chaves de tradução
+node scripts/testes/testar-idioma.mjs         # troca de idioma; moeda não segue junto
 ```
 
 Nenhum deles toca `data/fluxo.db`: os que precisam de banco copiam para `/tmp`

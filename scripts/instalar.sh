@@ -75,34 +75,33 @@ fi
 # dependência que veio quebrada e arquivo corrompido no clone — tudo ANTES de a
 # pessoa importar o primeiro extrato e desconfiar do resultado.
 #
-# O pacote de release não traz os testes (ver .gitattributes → export-ignore),
-# então esta etapa só roda em quem clonou o repositório. Quando não há teste, o
-# script DIZ que não conferiu, em vez de imprimir um silêncio que passa por
-# aprovação.
+# Quem chama os testes é o runner, que os descobre sozinho. Havia aqui uma lista
+# fixa de caminhos: a pasta mudou, nenhum arquivo foi achado e a instalação
+# seguia sem conferir nada.
+#
+# O pacote de release não traz os testes (ver .gitattributes → export-ignore).
+# Nesse caso a conferência é compilar o app: código corrompido ou dependência
+# quebrada falham aqui, e não na frente de quem instalou.
 echo
-echo "→ Conferindo a instalação…"
-FALHOU=0
-RODOU=0
-for T in testar-parsers testar-importacao testar-api-categorias testar-idioma verificar-i18n; do
-  if [ -f "scripts/$T.mjs" ]; then
-    RODOU=1
-    if node "scripts/$T.mjs" >/tmp/fluxo-$T.log 2>&1; then
-      printf "  ✓ %s\n" "$T"
-    else
-      printf "  ✗ %s — veja /tmp/fluxo-%s.log\n" "$T" "$T"
-      FALHOU=1
-    fi
-  fi
-done
-if [ "$RODOU" = "0" ]; then
-  echo "  · pacote de instalação (sem a suíte de testes) — nada a conferir aqui."
-  echo "    O build acima é a garantia: se o código viesse corrompido, ele falharia."
+LOG="$(mktemp "${TMPDIR:-/tmp}/fluxo-instalacao.XXXXXX")"
+if [ -f scripts/testes/rodar-tudo.mjs ]; then
+  echo "→ Conferindo a instalação (testes)…"
+  CONFERIR=(node scripts/testes/rodar-tudo.mjs)
+else
+  echo "→ Conferindo a instalação (compilando o app)…"
+  CONFERIR=(npm run build)
 fi
-if [ "$FALHOU" = "1" ]; then
+if "${CONFERIR[@]}" >"$LOG" 2>&1; then
+  echo "✓ tudo certo"
+  rm -f "$LOG"
+else
   echo
-  echo "✗ Algum teste falhou. NÃO importe seus extratos ainda —"
+  tail -n 5 "$LOG" | sed 's/^/  /'
+  echo
+  echo "✗ A conferência falhou. NÃO importe seus extratos ainda —"
   echo "  um app de finanças que não passa nos próprios testes pode mostrar"
-  echo "  número errado sem avisar. Mande o log para quem mantém o projeto."
+  echo "  número errado sem avisar. Mande este log para quem mantém o projeto:"
+  echo "  $LOG"
   exit 1
 fi
 
@@ -117,7 +116,8 @@ cat <<'FIM'
 
   Atualizar depois:       git pull && bash scripts/atualizar.sh
 
-Seus dados ficam em data/fluxo.db, só nesta máquina. Backup é copiar esse
-arquivo. O app faz cópias automáticas em data/backups/ a cada importação.
+Seus dados ficam na pasta data/, só nesta máquina. O app faz cópias automáticas
+em data/backups/ a cada importação. Para uma cópia manual, siga a seção Backup
+do README: copiar só o fluxo.db pode deixar de fora os lançamentos recentes.
 
 FIM

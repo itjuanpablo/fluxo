@@ -2,7 +2,7 @@
 // Teste executável das rotas de categoria no contrato v4 (chave estável).
 // Sem framework: é só Node + asserções explícitas. Exit code 1 se algo falhar.
 //
-//   node scripts/testar-api-categorias.mjs
+//   node scripts/testes/testar-api-categorias.mjs
 //
 // Roda sempre sobre uma CÓPIA do banco em /tmp (FLUXO_DATA_DIR). data/fluxo.db
 // nunca é aberto para escrita — só lido para a cópia — e o tamanho/mtime dele é

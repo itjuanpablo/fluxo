@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Testes dos parsers e do categorizador. Sem framework: `node scripts/testar-parsers.mjs`.
+// Testes dos parsers e do categorizador. Sem framework: `node scripts/testes/testar-parsers.mjs`.
 // Sai com código 1 se algo falhar (dá para pendurar num hook de commit).
 //
 // Os fixtures são SINTÉTICOS e escritos à mão — nenhum dado financeiro real.

@@ -63,8 +63,8 @@ de coluna é por sinônimo de cabeçalho, nunca por índice fixo.
 
 Tudo que não é "alta" precisa de **um export real** para subir de confiança. O
 caminho: pegar o arquivo, ajustar o fixture correspondente em
-`scripts/testar-parsers.mjs` (com dados inventados, nunca reais), rodar
-`node scripts/testar-parsers.mjs` e corrigir o perfil até fechar.
+`scripts/testes/testar-parsers.mjs` (com dados inventados, nunca reais), rodar
+`node scripts/testes/testar-parsers.mjs` e corrigir o perfil até fechar.
 
 ## Argentina: o que está validado e o que não
 

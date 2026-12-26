@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Teste do PIPELINE de importação: `node scripts/testar-importacao.mjs`.
+// Teste do PIPELINE de importação: `node scripts/testes/testar-importacao.mjs`.
 // Exit 1 se falhar. Roda sobre banco descartável em /tmp — nunca toca data/fluxo.db.
 //
 // POR QUE ESTE ARQUIVO EXISTE
