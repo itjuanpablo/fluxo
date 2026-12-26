@@ -82,6 +82,24 @@ Isso registra o Fluxo no launchd: ele sobe sozinho no login, reinicia se cair, e
 
 Comandos úteis: `bash scripts/atualizar.sh` (após mudar o código) e `bash scripts/desinstalar-autostart.sh` (remove o serviço; app e dados ficam intactos). Logs em `~/Library/Logs/fluxo.log`.
 
+## Aplicativo para Mac (sem Terminal)
+
+```bash
+bash scripts/mac/montar-app.sh        # Mac com chip Apple
+bash scripts/mac/montar-app.sh x64    # Mac com processador Intel
+```
+
+Gera em `dist/` um `.dmg` com o Fluxo e o Node juntos: quem recebe arrasta para
+Aplicativos e abre com dois cliques. O Fluxo fica na barra de menus, e os dados
+em `~/Library/Application Support/Fluxo`, separados dos de uma instalação pelo
+Terminal. Sem assinatura da Apple, o macOS bloqueia a primeira abertura.
+
+**Quem já usa o Fluxo pelo Terminal** pode trazer os dados: o aplicativo oferece
+na primeira abertura, se o Fluxo sobe sozinho no login, ou a qualquer momento em
+**Trazer dados de outra instalação…**, no menu. É uma cópia: a original não muda, e
+as duas não se atualizam juntas. Tema, PIN e outras preferências guardadas no
+navegador não vêm. Para desligar a antiga: `bash scripts/desinstalar-autostart.sh`.
+
 ## Funcionalidades
 
 **Importação e dados**

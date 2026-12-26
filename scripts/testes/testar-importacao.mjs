@@ -36,7 +36,7 @@ const DB_REAL = path.join(ROOT, 'data', 'fluxo.db');
 const antes = fs.existsSync(DB_REAL) ? fs.statSync(DB_REAL) : null;
 
 const { getDb, setSetting, ACTIVE_TX } = await import(path.join(ROOT, 'lib/db.js'));
-const { importFile } = await import(path.join(ROOT, 'lib/importer.js'));
+const { importFile, parseFile } = await import(path.join(ROOT, 'lib/importer.js'));
 const { CAT } = await import(path.join(ROOT, 'lib/categories.js'));
 
 let pass = 0;
@@ -320,6 +320,50 @@ sec('Dólar não entra no total de real');
   eq('e o dólar é contado à parte', emDolar, -1000);
 
   db.prepare("DELETE FROM transactions WHERE hash = 'usd-teste-1'").run();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+sec('PDF pequeno é lido sempre, não só quando a memória ajuda');
+{
+  // O Node guarda arquivos pequenos juntos no mesmo bloco de memória, e o leitor
+  // de PDF ignorava em que ponto do bloco o arquivo começa. O mesmo extrato ora
+  // entrava, ora dava "bad XRef entry". O bloco de 64 KB é o do Node 24.24; com
+  // ele a falha é certa, e o teste não depende de sorte nem da versão do Node.
+  const linhas = ['Movimentacoes', '10 JUL 2026', 'Total de entradas+ 500,00',
+    'Deposito de teste', '500,00', '12 JUL 2026', 'Total de saidas- 300,00',
+    'Pagamento de teste', '300,00', 'nubank.com.br'];
+  const texto = `BT /F1 11 Tf 40 780 Td 14 TL ${linhas.map(l => `(${l}) Tj T*`).join(' ')} ET`;
+  const objetos = [
+    '<</Type/Catalog/Pages 2 0 R>>',
+    '<</Type/Pages/Kids[3 0 R]/Count 1>>',
+    '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>',
+    `<</Length ${texto.length}>>stream\n${texto}\nendstream`,
+    '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const posicoes = objetos.map((o, i) => {
+    const p = pdf.length;
+    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    return p;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 6\n0000000000 65535 f \n${posicoes.map(p => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}`
+    + `trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+
+  const blocoPadrao = Buffer.poolSize;
+  Buffer.poolSize = 65536;
+  Buffer.from('x'.repeat(blocoPadrao >>> 2).repeat(4)); // troca o bloco em uso
+  let lidos = 0;
+  let erro = '';
+  for (let i = 0; i < 20; i++) {
+    try {
+      const { transactions } = await parseFile('extrato.pdf', Buffer.from(pdf, 'latin1'));
+      if (transactions.map(tx => tx.amount).join() === '500,-300') lidos++;
+      else erro = JSON.stringify(transactions);
+    } catch (e) { erro = e.message; }
+  }
+  Buffer.poolSize = blocoPadrao;
+  eq('o mesmo PDF é lido em 20 de 20 tentativas', `${lidos} ${erro}`.trim(), '20');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

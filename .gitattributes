@@ -22,6 +22,7 @@
 # Quem instala precisa dos .sh e do código do app. Não precisa de:
 scripts/*.mjs      export-ignore
 scripts/testes/    export-ignore
+scripts/mac/       export-ignore
 scripts/empacotar-fluxo.sh export-ignore
 docs/              export-ignore
 .gitattributes     export-ignore

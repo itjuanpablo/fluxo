@@ -21,6 +21,10 @@ scripts/*
 !scripts/*.sh
 !scripts/*.mjs
 !scripts/testes/
+!scripts/mac/
+
+# Fluxo.app e .dmg gerados por scripts/mac/montar-app.sh
+dist/
 
 # docs/: pasta de trabalho local, não vai para o repositório.
 # `docs/i18n.md` é a exceção histórica, já está rastreado.
