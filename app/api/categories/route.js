@@ -43,11 +43,22 @@ export async function GET() {
   db.prepare('SELECT category, COUNT(*) AS rules FROM rules GROUP BY category')
     .all().forEach(r => { (stats[r.category] = stats[r.category] || {}).rules = r.rules; });
 
+  // Tudo que a exclusão precisa mover — o mesmo que o DELETE conta. Inclui a
+  // lixeira e as contas a pagar, que `txCount` não vê: sem isto a tela oferecia
+  // excluir como "vazia" uma categoria em uso.
+  const usos = {};
+  db.prepare(`
+    SELECT category, COUNT(*) AS n FROM (
+      SELECT category FROM transactions UNION ALL SELECT category FROM bills
+    ) GROUP BY category
+  `).all().forEach(r => { usos[r.category] = r.n; });
+
   const categories = cats.map(c => ({
     ...c,
     txCount: stats[c.key]?.n || 0,
     monthlyAvg: stats[c.key]?.months ? Math.round(stats[c.key].spent / stats[c.key].months) : 0,
     rulesCount: stats[c.key]?.rules || 0,
+    usageCount: usos[c.key] || 0,
   }));
   return NextResponse.json({ categories });
 }
@@ -141,7 +152,7 @@ export async function PATCH(request) {
   return NextResponse.json({ ok: true });
 }
 
-// DELETE: excluir categoria. Se tiver transações, exige destino — `moveTo` é
+// DELETE: excluir categoria. Se tiver transações ou contas a pagar, exige destino — `moveTo` é
 // CHAVE de outra categoria, não nome.
 export async function DELETE(request) {
   const { id, moveTo } = await request.json();
@@ -153,6 +164,9 @@ export async function DELETE(request) {
   }
   const txCount = db.prepare(
     'SELECT COUNT(*) AS n FROM transactions WHERE category = ?').get(cat.key).n;
+  const billCount = db.prepare(
+    'SELECT COUNT(*) AS n FROM bills WHERE category = ?').get(cat.key).n;
+  const emUso = txCount + billCount;
 
   // Mesmo cuidado do desfazer de importação: isto reescreve `category` em massa
   // (todas as transações e regras da categoria) e apaga metas. A transação abaixo
@@ -173,11 +187,12 @@ export async function DELETE(request) {
     var filhos = db.prepare(
       'UPDATE categories SET parent_key = NULL WHERE parent_key = ?').run(cat.key).changes;
 
-    if (txCount > 0) {
+    if (emUso > 0) {
       const dest = db.prepare(
         'SELECT key FROM categories WHERE key = ? AND id != ?').get(moveTo || '', id);
-      if (!dest) throw new Error(`${txCount} transações usam esta categoria — informe para onde movê-las`);
+      if (!dest) throw new Error(t('manage.catNeedsTarget', { n: emUso }));
       db.prepare('UPDATE transactions SET category = ? WHERE category = ?').run(dest.key, cat.key);
+      db.prepare('UPDATE bills SET category = ? WHERE category = ?').run(dest.key, cat.key);
       db.prepare('UPDATE rules SET category = ? WHERE category = ?').run(dest.key, cat.key);
     } else {
       db.prepare('DELETE FROM rules WHERE category = ?').run(cat.key);
@@ -190,6 +205,6 @@ export async function DELETE(request) {
     return NextResponse.json({ error: e.message }, { status: 400 });
   }
   return NextResponse.json({
-    ok: true, moved: txCount, orphaned: filhos, backup: backup.path.split('/').pop(),
+    ok: true, moved: txCount, movedBills: billCount, orphaned: filhos, backup: backup.path.split('/').pop(),
   });
 }

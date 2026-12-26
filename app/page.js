@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { categoryBudget, computeInsights, localIsoDate, localIsoMonth } from '@/lib/insights';
+import { categoryBudget, computeInsights, evolucaoMensal, localIsoDate, localIsoMonth } from '@/lib/insights';
 import RevisaoMassa from '@/components/RevisaoMassa';
 import ResumoPainel from '@/components/ResumoPainel';
 import FechamentoMensal from '@/components/FechamentoMensal';
@@ -15,7 +15,7 @@ import { CAT, NON_BUDGET_CATEGORIES } from '@/lib/categories';
 import { dobrar, apenasRaizes, ordenarComFilhos } from '@/lib/arvore-categorias';
 import { stripInstallment as stripParcela, installmentOf } from '@/lib/parsers/labels';
 import {
-  fmtMoney, fmtDayMonth, fmtMonthLong, fmtMonthShort,
+  fmtMoney, fmtMoneyIn, fmtDayMonth, fmtMonthLong, fmtMonthShort,
   currencySymbol, parseAmountToCents,
 } from '@/lib/format';
 
@@ -395,15 +395,7 @@ export default function Dashboard() {
 
   // evolução: últimos 6 meses com dados
   const evolution = useMemo(() => {
-    const asc = [...months].sort().slice(-6);
-    return asc.map(ym => {
-      const mts = (txs || []).filter(tx => tx.date.startsWith(ym) && !tx.transfer);
-      return {
-        ym,
-        in: mts.filter(tx => tx.amount_cents > 0).reduce((s, tx) => s + tx.amount_cents, 0),
-        out: mts.filter(tx => tx.amount_cents < 0).reduce((s, tx) => s - tx.amount_cents, 0),
-      };
-    });
+    return evolucaoMensal(txs || [], [...months].sort().slice(-6));
   }, [txs, months]);
 
   // Parcelas futuras: compromissos já contratados no cartão.
@@ -474,8 +466,10 @@ export default function Dashboard() {
       const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
       const last = -sorted[sorted.length - 1].amount_cents;
       const prev = sorted.length > 1 ? -sorted[sorted.length - 2].amount_cents : last;
+      const moeda = sorted.at(-1).currency;
+      const dinheiro = c => moeda ? fmtMoneyIn(c, moeda) : fmtMoney(c);
       const changed = Math.abs(last - prev) / prev > 0.05
-        ? t('dash.recChanged', { prev: fmtMoney(prev), last: fmtMoney(last) }) : null;
+        ? t('dash.recChanged', { prev: dinheiro(prev), last: dinheiro(last) }) : null;
       rec.set(key, changed);
     }
     return rec;

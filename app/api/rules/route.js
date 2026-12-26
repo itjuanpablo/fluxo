@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { t } from '@/lib/i18n';
-import { getDb, isValidCategory, ACTIVE_TX } from '@/lib/db';
-import { CAT } from '@/lib/categories';
+import { getDb, isValidCategory } from '@/lib/db';
+import { salvarRegra, aplicarRegra } from '@/lib/regras';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,26 +25,8 @@ export async function POST(request) {
     return NextResponse.json({ error: t('api.invalidParams') }, { status: 400 });
   }
   const p = pattern.trim();
-  // `%` e `_` são CURINGAS do LIKE, e `p` vem de texto do banco — um
-  // estabelecimento chamado "100% Saúde" viraria `LIKE '%100%_Saúde%'` e
-  // recategorizaria em massa coisa nenhuma a ver, sem erro e sem desfazer.
-  // Escapar é obrigatório aqui: o mesmo caractere que é dado para o usuário é
-  // sintaxe para o SQLite.
-  const literal = p.replace(/[\\%_]/g, c => '\\' + c);
-  db.prepare(
-    'INSERT INTO rules (pattern, category) VALUES (?, ?) ON CONFLICT(pattern) DO UPDATE SET category = excluded.category'
-  ).run(p, category);
-  let applied = 0;
-  if (apply) {
-    // A regra também liga/desliga a bandeira de transferência interna: é assim
-    // que o usuário ensina "TPUSH <meu nome> é dinheiro meu trocando de conta,
-    // não receita" e o app passa a acertar o total do mês — inclusive nas
-    // próximas importações (ver lib/importer.js).
-    applied = db.prepare(
-      `UPDATE transactions SET category = ?, transfer = ${category === CAT.TRANSFERS ? 1 : 0}
-       WHERE category = ? AND ${ACTIVE_TX} AND description LIKE ? ESCAPE '\\' COLLATE NOCASE`
-    ).run(category, CAT.TO_REVIEW, `%${literal}%`).changes;
-  }
+  salvarRegra(db, p, category);
+  const applied = apply ? aplicarRegra(db, p, category) : 0;
   return NextResponse.json({ ok: true, applied });
 }
 

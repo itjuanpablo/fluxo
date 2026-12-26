@@ -148,12 +148,14 @@ export async function PATCH(request) {
         name = COALESCE(?, name), institution = COALESCE(?, institution),
         kind = COALESCE(?, kind), initial_cents = COALESCE(?, initial_cents),
         initial_date = COALESCE(?, initial_date), archived = COALESCE(?, archived),
-        currency = COALESCE(?, currency)
+        currency = CASE WHEN ? THEN ? ELSE currency END
       WHERE id = ?
     `).run(name ?? null, institution ?? null, kind ?? null,
       initial_cents != null ? Math.round(initial_cents) : null,
       initial_date ?? null, archived != null ? (archived ? 1 : 0) : null,
-      // String vazia = "voltar para a moeda da instalação"; undefined = não mexer.
+      // String vazia = "voltar para a moeda da instalação" (NULL); undefined = não
+      // mexer. Os dois casos dariam NULL num COALESCE, e a volta nunca acontecia.
+      currency === undefined ? 0 : 1,
       currency === undefined ? null : (currency ? String(currency).toUpperCase() : null),
       id);
     if (sources !== undefined) bindSources(db, sources, id);

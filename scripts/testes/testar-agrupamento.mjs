@@ -57,13 +57,21 @@ console.log('\n3. Regra nunca vira curinga de SQL');
 // resolve dentro do Next. Um teste que precisa subir meio framework para
 // conferir uma linha de SQL não é rodado — e teste que não roda não existe.
 const { readFileSync } = await import('node:fs');
-const src = readFileSync(path.join(ROOT, 'app/api/rules/route.js'), 'utf8');
+const ler = arquivo => readFileSync(path.join(ROOT, arquivo), 'utf8');
+const src = ler('lib/regras.js');
 
 eq('o LIKE declara ESCAPE', /LIKE\s+\?\s+ESCAPE/i.test(src), true);
 eq('o padrão é escapado antes de entrar no LIKE',
   /replace\(\/\[\\\\%_\]\/g/.test(src), true);
 eq('nenhum LIKE usa o padrão cru',
   /LIKE[^`;]*\n?[^`;]*`%\$\{p\}%`/.test(src), false);
+
+// O escape só protege quem passa por lib/regras.js: as duas rotas que aplicam
+// regra têm de usá-lo, sem LIKE próprio.
+for (const rota of ['app/api/rules/route.js', 'app/api/transactions/route.js']) {
+  eq(`${rota} aplica regra por lib/regras.js`,
+    /aplicarRegra\(/.test(ler(rota)) && !/\bLIKE\s+\?/i.test(ler(rota)), true);
+}
 
 console.log(falhas ? `\n✗ ${falhas} falha(s).` : '\ntudo certo — agrupamento e escape.');
 process.exit(falhas ? 1 : 0);

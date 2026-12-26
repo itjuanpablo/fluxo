@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { getDb, categoryColors, isValidCategory, ACTIVE_TX } from '@/lib/db';
 import { CAT } from '@/lib/categories';
 import { isValidIsoDate } from '@/lib/date';
+import { salvarRegra, aplicarRegra } from '@/lib/regras';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -159,13 +160,8 @@ export async function PATCH(request) {
   let ruleApplied = 0;
   if (body.createRule && body.pattern && body.pattern.trim().length >= 3 && body.category) {
     const p = body.pattern.trim();
-    db.prepare('INSERT INTO rules (pattern, category) VALUES (?, ?) ON CONFLICT(pattern) DO UPDATE SET category = excluded.category')
-      .run(p, body.category);
-    // só recategoriza o que ainda está pendente de revisão (chave, não nome)
-    const res = db.prepare(
-      `UPDATE transactions SET category = ? WHERE category = ? AND ${ACTIVE_TX} AND description LIKE ? COLLATE NOCASE`
-    ).run(body.category, CAT.TO_REVIEW, `%${p}%`);
-    ruleApplied = res.changes;
+    salvarRegra(db, p, body.category);
+    ruleApplied = aplicarRegra(db, p, body.category);
   }
   return NextResponse.json({ ok: true, ruleApplied });
 }

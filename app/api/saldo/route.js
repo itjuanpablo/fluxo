@@ -11,10 +11,11 @@ export const dynamic = 'force-dynamic';
 //
 // ─── DUAS DECISÕES QUE MUDAM O SIGNIFICADO DO NÚMERO ─────────────────────────
 //
-// 1. TRANSFERÊNCIA INTERNA NÃO ENTRA. Dinheiro que sai da conta A e entra na
-//    conta B não muda o quanto você tem. Somar as duas pontas faria a curva
-//    subir e descer sozinha a cada movimentação. (Se um dia a série for POR
-//    CONTA, aí a transferência importa — mas esta é a consolidada.)
+// 1. TRANSFERÊNCIA ENTRA NO SALDO, E NÃO NO RESULTADO. O saldo é o que está NA
+//    CONTA: pagar a fatura do cartão tira dinheiro dela, mesmo não sendo uma
+//    despesa nova. Ignorar isso deixava esta curva acima do saldo mostrado em
+//    Gerenciar. Entre duas contas cadastradas as pontas se anulam sozinhas.
+//    Já o resultado do mês e a variação (sem conta) seguem sem transferências.
 //
 // 2. SEM CONTA CADASTRADA, O SALDO ABSOLUTO É DESCONHECIDO. O app só sabe o
 //    saldo de verdade se alguém informou o saldo inicial de uma conta e vinculou
@@ -29,18 +30,21 @@ export async function GET(request) {
   const ano = url.searchParams.get('year');
 
   // ── ponto de partida ───────────────────────────────────────────────────────
-  // Conta com saldo inicial informado E origem vinculada. Sem vínculo, o saldo
-  // inicial não tem movimentos para somar e viraria uma linha reta.
+  // Conta com origem vinculada. Sem vínculo, o saldo inicial não tem movimentos
+  // para somar e viraria uma linha reta.
+  //
+  // Só contas na moeda da instalação: somar o saldo inicial de uma conta em
+  // dólar aqui trataria US$ 500 como R$ 500.
   const contas = db.prepare(`
     SELECT a.id, a.name, a.initial_cents, a.initial_date
     FROM accounts a
-    WHERE a.archived = 0
+    WHERE a.archived = 0 AND a.currency IS NULL
       AND EXISTS (SELECT 1 FROM source_bindings b WHERE b.account_id = a.id)
   `).all();
 
   const absolute = contas.length > 0;
   const inicial = contas.reduce((s, c) => s + (c.initial_cents || 0), 0);
-  // Data em que o saldo informado vale — a ÂNCORA, não o começo da curva.
+  // Data em que o primeiro saldo informado vale — a ÂNCORA, não o começo da curva.
   const ancora = contas.length ? contas.map(c => c.initial_date).sort()[0] : null;
 
   // A série cobre TODO o histórico, inclusive o que é anterior à âncora.
@@ -60,29 +64,27 @@ export async function GET(request) {
 
   // ── movimento diário ───────────────────────────────────────────────────────
   //
-  // transfer = 0: ver decisão 1 no topo.
+  // Transferências: ver decisão 1 no topo.
   //
-  // E uma terceira decisão, que só apareceu ao rodar contra dado real: quando há
-  // conta cadastrada, a série soma APENAS as origens vinculadas a ela. Sem esse
-  // recorte, os itens da fatura do cartão (que são despesa do CARTÃO, não saída
-  // da conta) entravam na mesma conta do saldo bancário — dois conceitos
-  // diferentes somados no mesmo número, ancorados num saldo que não os inclui.
-  // O resultado parecia certo e não era.
+  // Quando há conta cadastrada, a série soma APENAS as origens vinculadas às
+  // contas acima. Sem esse recorte, os itens da fatura (que são despesa do
+  // CARTÃO, não saída da conta) entrariam no saldo bancário.
   //
   // Sem conta cadastrada não há o que recortar: a série pega tudo e vira
   // VARIAÇÃO (absolute = false), que é o que a tela informa.
-  const vinculadas = absolute
-    ? db.prepare(`SELECT source FROM source_bindings WHERE account_id IS NOT NULL`)
-        .all().map(r => r.source)
+  const vinculadas = contas.length
+    ? db.prepare(`SELECT source FROM source_bindings
+                  WHERE account_id IN (${contas.map(() => '?').join(',')})`)
+        .all(...contas.map(c => c.id)).map(r => r.source)
     : [];
-  const filtroOrigem = vinculadas.length
+  const recorte = absolute
     ? `AND source IN (${vinculadas.map(() => '?').join(',')})`
-    : '';
+    : 'AND transfer = 0';
 
   const dias = db.prepare(`
     SELECT date, SUM(amount_cents) delta
     FROM transactions
-    WHERE ${ACTIVE_TX} AND ${BASE_CURRENCY} AND transfer = 0 AND date >= ? ${filtroOrigem}
+    WHERE ${ACTIVE_TX} AND ${BASE_CURRENCY} AND date >= ? ${recorte}
     GROUP BY date ORDER BY date
   `).all(desde, ...vinculadas);
 
@@ -93,14 +95,17 @@ export async function GET(request) {
     return { date: d.date, balance: acc, delta: d.delta };
   });
 
-  // Desloca a série para que o saldo na data da âncora seja o saldo informado.
-  // Sem conta cadastrada não há âncora: a curva fica na base 0 e a resposta
-  // devolve `absolute: false`, para a tela dizer que aquilo é VARIAÇÃO.
-  let offset = 0;
-  if (absolute && ancora) {
-    const naAncora = bruto.filter(p => p.date <= ancora).at(-1)?.balance ?? 0;
-    offset = inicial - naAncora;
-  }
+  // Desloca a série para que, em cada conta, o saldo informado valha no COMEÇO do
+  // dia informado — a mesma leitura de Gerenciar › Contas (`date >= initial_date`).
+  // O que veio antes já está dentro do saldo inicial, então é descontado conta a
+  // conta: cada uma tem a sua data. Sem conta cadastrada, a curva fica na base 0.
+  const antesDoInicial = db.prepare(`
+    SELECT COALESCE(SUM(amount_cents), 0) s FROM transactions
+    WHERE ${ACTIVE_TX} AND ${BASE_CURRENCY} AND date < ? AND source IN (
+      SELECT source FROM source_bindings WHERE account_id = ?
+    )`);
+  const offset = contas.reduce((s, c) =>
+    s + (c.initial_cents || 0) - antesDoInicial.get(c.initial_date, c.id).s, 0);
   const points = bruto.map(p => ({ ...p, balance: p.balance + offset }));
 
   // ── resumo por mês (a visão anual) ─────────────────────────────────────────

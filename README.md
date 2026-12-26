@@ -155,7 +155,21 @@ Todo o processamento é local. O repositório contém apenas código: o banco (`
 
 ## Backup
 
-Copie o arquivo `data/fluxo.db`. Isso é tudo.
+**Não copie só o `data/fluxo.db`.** Os lançamentos mais recentes podem estar ainda
+em `data/fluxo.db-wal`, e a cópia sairia sem eles, sem nenhum aviso.
+
+Este comando gera um arquivo único e completo, mesmo com o app aberto:
+
+```bash
+sqlite3 data/fluxo.db "VACUUM INTO 'data/backups/fluxo-manual-$(date +%Y%m%d%H%M%S).db'"
+```
+
+O `sqlite3` já vem no macOS. A cópia aparece em **Gerenciar**, na lista de
+backups, de onde pode ser restaurada. Guarde outra cópia fora deste computador.
+
+O Fluxo também cria backups sozinho a cada importação com lançamentos novos (guarda
+os 30 últimos) e antes de desfazer uma importação, excluir uma categoria ou
+restaurar um backup. Lançamentos manuais **não** disparam backup.
 
 ## Histórico
 

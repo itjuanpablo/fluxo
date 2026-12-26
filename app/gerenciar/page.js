@@ -611,22 +611,23 @@ function Categorias({ cats, toast, reload }) {
             {deleting === c.id && (
               <div className="cat-editor" style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 13 }}>
-                  {c.txCount > 0 ? t('manage.moveTxTo', { n: c.txCount }) : t('manage.deleteEmptyCat')}
+                  {c.usageCount > 0 ? t('manage.moveTxTo', { n: c.usageCount }) : t('manage.deleteEmptyCat')}
                 </span>
-                {c.txCount > 0 && (
+                {c.usageCount > 0 && (
                   <select className="control" value={moveTo} onChange={e => setMoveTo(e.target.value)}>
                     <option value="">{t('manage.choose')}</option>
                     {active.filter(x => x.id !== c.id).map(x => <option key={x.id} value={x.key}>{x.label}</option>)}
                   </select>
                 )}
-                <button className="danger-btn" disabled={c.txCount > 0 && !moveTo}
+                <button className="danger-btn" disabled={c.usageCount > 0 && !moveTo}
                   onClick={async () => {
                     const d = await api('/api/categories', 'DELETE', { id: c.id, moveTo });
                     if (d.error) return toast(d.error, '⚠️', null, true);
                     setDeleting(null);
                     const dest = active.find(x => x.key === moveTo)?.label ?? moveTo;
-                    toast(d.moved
-                      ? t('manage.catDeletedMoved', { n: d.moved, dest })
+                    const movidos = d.moved + d.movedBills;
+                    toast(movidos
+                      ? t('manage.catDeletedMoved', { n: movidos, dest })
                       : t('manage.catDeleted'), '🗑');
                     await reload();
                   }}>{t('manage.confirmDelete')}</button>
