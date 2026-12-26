@@ -38,6 +38,16 @@ eq('intermediário de pagamento sai',
 eq('token único sobrevive',
   merchantKey('MPYUANPABLO'), 'MPYUANPABLO');
 
+// "Pix enviado" virava regra e mandava TODO Pix futuro para uma categoria só.
+eq('Pix enviado: sobra a pessoa, não a operação',
+  merchantKey('Pix enviado Maria Clara Souza'), 'Maria Clara');
+eq('Pix recebido: idem', merchantKey('Pix recebido Ana Beatriz Lima'), 'Ana Beatriz');
+eq('Transferência sem "Pix" também',
+  merchantKey('Transferência enviada João Pedro Alves'), 'João Pedro');
+eq('CNPJ pontuado não entra no nome',
+  merchantKey('Pix recebido 12.345.678 JOSE CARLOS'), 'JOSE CARLOS');
+eq('só a operação: fica a frase inteira', merchantKey('Pix enviado'), 'Pix enviado');
+
 console.log('\n2. O que NÃO pode ser estragado pelo conserto');
 eq('"99" é nome de empresa, não id — não pode sumir',
   merchantKey('DL *99 Ride'), '99 Ride');
@@ -49,6 +59,19 @@ eq('parcela é removida antes de tudo',
   merchantKey('Assinatura Canva (parcela 2/3)'), 'Assinatura Canva');
 eq('descrição vazia devolve vazio', merchantKey(''), '');
 eq('nulo não explode', merchantKey(null), '');
+
+console.log('\n2b. A regra mais específica vence, em qualquer ordem');
+{
+  const { categorize } = await import(pathToFileURL(path.join(ROOT, 'lib/categorizer.js')).href);
+  const regras = [
+    { pattern: 'Pix recebido', category: 'generica' },
+    { pattern: 'Pix recebido Ana Beatriz', category: 'especifica' },
+  ];
+  for (const [ordem, lista] of [['antiga primeiro', regras], ['nova primeiro', [...regras].reverse()]]) {
+    eq(`${ordem}: específica`, categorize('Pix recebido Ana Beatriz Lima', lista), 'especifica');
+    eq(`${ordem}: genérica no resto`, categorize('Pix recebido Outro Nome', lista), 'generica');
+  }
+}
 
 console.log('\n3. Regra nunca vira curinga de SQL');
 // `%` e `_` são curingas do LIKE. Sem escape, uma regra "100%" recategoriza

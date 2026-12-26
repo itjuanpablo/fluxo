@@ -171,13 +171,20 @@ export async function PATCH(request) {
 // fato declarado pelo banco com o que o Fluxo calculou até aquela data.
 export async function PUT(request) {
   const { id, statement_date, balance_cents } = await request.json();
-  const cents = Math.round(Number(balance_cents));
+  // Number(null) é 0: sem checar o tipo, saldo ausente virava "saldo zero".
+  const cents = typeof balance_cents === 'number' ? Math.round(balance_cents) : NaN;
   if (!Number.isInteger(Number(id))) return NextResponse.json({ error: t('api.idRequired') }, { status: 400 });
   if (!isValidIsoDate(statement_date)) return NextResponse.json({ error: t('api.invalidDate') }, { status: 400 });
   if (!Number.isFinite(cents)) return NextResponse.json({ error: t('api.invalidAmount') }, { status: 400 });
   const db = getDb();
-  if (!db.prepare('SELECT 1 FROM accounts WHERE id = ?').get(id)) {
+  const conta = db.prepare('SELECT initial_date FROM accounts WHERE id = ?').get(id);
+  if (!conta) {
     return NextResponse.json({ error: t('api.accountNotFound') }, { status: 404 });
+  }
+  // Antes do saldo inicial o Fluxo não calcula saldo: a comparação seria com o
+  // próprio saldo inicial, e a diferença não diria nada.
+  if (statement_date < conta.initial_date) {
+    return NextResponse.json({ error: t('reconcile.beforeInitial') }, { status: 400 });
   }
   db.prepare(`INSERT INTO account_reconciliations (account_id, statement_date, balance_cents)
     VALUES (?, ?, ?) ON CONFLICT(account_id, statement_date)

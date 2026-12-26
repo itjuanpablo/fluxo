@@ -12,6 +12,7 @@
 //     de transferência.
 //  6. Conta em outra moeda não voltava para a da instalação.
 //  7. Excluir categoria deixava contas a pagar apontando para o nada.
+//  8. Conferir extrato gravava saldo zero quando o valor vinha vazio.
 //
 // Banco NOVO e descartável em /tmp: os números abaixo são conferidos à mão, e
 // dado real no meio os tornaria imprevisíveis.
@@ -236,6 +237,27 @@ secao('7. Excluir categoria usada por conta a pagar');
   eq([r.ok, r.movedBills], [true, 1], 'com destino, exclui');
   eq(db.prepare('SELECT category FROM bills WHERE id = ?').get(conta).category, CAT.HOUSING,
     'a conta a pagar vai para o destino');
+}
+
+secao('8. Conferir extrato');
+{
+  novaTx('2026-05-10', 'Entrada', 5000, { source: 'extrato' });
+  novaTx('2026-05-20', 'Depois do extrato', -700, { source: 'extrato' });
+  const { accounts: lista } = await call(accounts.POST, { name: 'Conferida', initial_cents: 1000,
+    initial_date: '2026-05-01', sources: ['extrato'] });
+  const { id } = lista.find(a => a.name === 'Conferida');
+  const conferir = async body => call(accounts.PUT, { id, statement_date: '2026-05-15', ...body }, 'PUT');
+  for (const v of [null, undefined, '', '6000']) {
+    eq(Boolean((await conferir({ balance_cents: v })).error), true, `saldo ${JSON.stringify(v)} é recusado`);
+  }
+  eq(Boolean((await conferir({ balance_cents: 1000, statement_date: '2026-04-30' })).error), true,
+    'data anterior ao saldo inicial é recusada');
+  eq(db.prepare('SELECT COUNT(*) n FROM account_reconciliations WHERE account_id = ?').get(id).n, 0,
+    'nada foi gravado nas recusas');
+  const rec = (await conferir({ balance_cents: 5500 })).accounts.find(a => a.id === id).reconciliation;
+  eq([rec.calculated_cents, rec.difference_cents], [6000, -500], 'compara só até a data do extrato');
+  eq((await conferir({ balance_cents: 0 })).accounts.find(a => a.id === id).reconciliation.balance_cents, 0,
+    'zero digitado de verdade é aceito');
 }
 
 db.close();

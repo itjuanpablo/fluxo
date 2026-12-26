@@ -13,6 +13,7 @@ import { ordenarComFilhos, opcoesDeCategoria } from '@/lib/arvore-categorias';
 import {
   fmtMoney, fmtDate, fmtMonthLong, currencySymbol, currencyCode, fmtMoneyIn, parseAmountToCents,
 } from '@/lib/format';
+import { localIsoDate } from '@/lib/insights';
 
 const PALETTE = ['#f97316', '#3b82f6', '#8b5cf6', '#ec4899', '#a855f7', '#06b6d4',
   '#14b8a6', '#eab308', '#f43f5e', '#22c55e', '#64748b', '#94a3b8'];
@@ -718,10 +719,13 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
   };
 
   const saveReconciliation = async () => {
+    // Campo vazio ou ilegível não pode virar zero: "saldo 0" é uma afirmação.
+    const cents = parseAmountToCents(reconciliationDraft.balance);
+    if (cents == null) return toast(t('common.invalidAmount'), '⚠️', null, true);
     const d = await api('/api/accounts', 'PUT', {
       id: reconciling.id,
       statement_date: reconciliationDraft.date,
-      balance_cents: parseAmountToCents(reconciliationDraft.balance || '0'),
+      balance_cents: cents,
     });
     if (d.error) return toast(d.error, '⚠️', null, true);
     setReconciling(null);
@@ -777,7 +781,11 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
                 {a.reconciliation && <div className={`reconcile-status ${a.reconciliation.difference_cents === 0 ? 'ok' : 'warn'}`}>
                   <span>{a.reconciliation.difference_cents === 0 ? '✓' : '!'}</span>
                   <div><b>{a.reconciliation.difference_cents === 0 ? t('reconcile.matches') : t('reconcile.difference', { v: a.currency ? fmtMoneyIn(Math.abs(a.reconciliation.difference_cents), a.currency) : fmtMoney(Math.abs(a.reconciliation.difference_cents)) })}</b>
-                  <small>{t('reconcile.statementOf', { date: fmtDate(a.reconciliation.statement_date) })}</small></div>
+                  <small>{t('reconcile.statementOf', { date: fmtDate(a.reconciliation.statement_date) })}</small>
+                  {a.reconciliation.difference_cents !== 0 && <small style={{ display: 'block' }}>{t('reconcile.compare', {
+                    statement: a.currency ? fmtMoneyIn(a.reconciliation.balance_cents, a.currency) : fmtMoney(a.reconciliation.balance_cents),
+                    fluxo: a.currency ? fmtMoneyIn(a.reconciliation.calculated_cents, a.currency) : fmtMoney(a.reconciliation.calculated_cents),
+                  })}</small>}</div>
                 </div>}
                 <div className="btn-row">
                   <button className="hbtn" style={{ height: 28, fontSize: 12 }} onClick={() => {
@@ -790,7 +798,14 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
                     });
                   }}>{t('common.edit')}</button>
                   <button className="hbtn" style={{ height: 28, fontSize: 12 }} onClick={() => {
-                    setReconciling(a); setReconciliationDraft({ date: a.reconciliation?.statement_date || new Date().toISOString().slice(0, 10), balance: ((a.reconciliation?.balance_cents ?? a.balance_cents) / 100).toFixed(2).replace('.', ',') });
+                    setReconciling(a);
+                    // Sem conferência anterior, o saldo começa VAZIO. Sugerir o valor
+                    // calculado faria a conta conferir consigo mesma: bastava salvar
+                    // para aparecer "confere", sem ninguém ter olhado o extrato.
+                    setReconciliationDraft({
+                      date: a.reconciliation?.statement_date || localIsoDate(),
+                      balance: a.reconciliation ? (a.reconciliation.balance_cents / 100).toFixed(2).replace('.', ',') : '',
+                    });
                   }}>{t('reconcile.action')}</button>
                   <button className="hbtn" style={{ height: 28, fontSize: 12 }} onClick={async () => {
                     await api('/api/accounts', 'PATCH', { id: a.id, archived: true });
@@ -801,7 +816,7 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
             ))}
             <button className="ghost-add" onClick={() => {
               setEditAcc('new'); setEditCard(null);
-              setDraft({ name: '', institution: '', kind: 'corrente', currency: '', initial: '0,00', initial_date: new Date().toISOString().slice(0, 10), sources: [] });
+              setDraft({ name: '', institution: '', kind: 'corrente', currency: '', initial: '0,00', initial_date: localIsoDate(), sources: [] });
             }}>+ {t('manage.addAccount')}</button>
           </div>
           {editAcc && (
