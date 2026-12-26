@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { parseFile } from '@/lib/importer';
 import { getDb } from '@/lib/db';
+import { chavesDoArquivo } from '@/lib/identidade';
 import { t } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
@@ -18,9 +19,10 @@ export async function POST(request) {
     const parsed = await parseFile(file.name, Buffer.from(await file.arrayBuffer()));
     const db = getDb();
     const exists = db.prepare('SELECT 1 FROM transactions WHERE hash = ? LIMIT 1');
+    const chaveDe = chavesDoArquivo(db, parsed.transactions);
     let knownDuplicates = 0;
     for (const tx of parsed.transactions) {
-      if (tx.externalId && exists.get(`${tx.source}:${tx.externalId}`)) knownDuplicates++;
+      if (tx.externalId && exists.get(chaveDe(tx))) knownDuplicates++;
     }
     return NextResponse.json({
       fileName: file.name,

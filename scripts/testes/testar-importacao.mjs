@@ -172,6 +172,49 @@ eq('integridade do SQLite', db.prepare('PRAGMA integrity_check').get().integrity
 
 
 // ─────────────────────────────────────────────────────────────────────────────
+sec('Reembolso com o mesmo número da compra não é repetido');
+{
+  // O Mercado Pago repete o número da operação no reembolso. Ele era descartado
+  // como repetido, e o saldo ficava errado sem nenhum aviso.
+  const arquivo = (...linhas) => buf(['Data,Valor,Identificador,Descrição', ...linhas].join('\n'));
+  const importar = async (...linhas) => {
+    const r = await importFile('NU_ids.csv', arquivo(...linhas));
+    return `${r.inserted} novos, ${r.skipped} repetidos`;
+  };
+  const soma = (id) => contar(
+    `SELECT COALESCE(SUM(amount_cents),0) n FROM transactions WHERE ${ACTIVE_TX} AND external_id = ?`, id).n;
+
+  const compra = '14/12/2026,-29.89,op1,Compra LOJA TESTE';
+  const reembolso = '14/12/2026,29.89,op1,Reembolso LOJA TESTE';
+  eq('compra e reembolso entram os dois', await importar(compra, reembolso), '2 novos, 0 repetidos');
+  eq('e se anulam', soma('op1'), 0);
+  eq('reimportar não duplica', await importar(compra, reembolso), '0 novos, 2 repetidos');
+  eq('nem com as linhas em outra ordem', await importar(reembolso, compra), '0 novos, 2 repetidos');
+
+  db.prepare("DELETE FROM transactions WHERE external_id = 'op1' AND amount_cents > 0").run();
+  eq('reimportar recupera o reembolso que a versão antiga perdeu',
+    await importar(compra, reembolso), '1 novos, 1 repetidos');
+
+  await importar('28/11/2026,-80.00,op2,Compra LOJA B');
+  eq('reembolso que vem só no arquivo do mês seguinte',
+    await importar('02/12/2026,80.00,op2,Reembolso LOJA B'), '1 novos, 0 repetidos');
+  eq('também não duplica depois', await importar('02/12/2026,80.00,op2,Reembolso LOJA B'), '0 novos, 1 repetidos');
+
+  const parciais = ['01/12/2026,-100.00,op3,Compra LOJA C', '02/12/2026,30.00,op3,Reembolso LOJA C',
+    '03/12/2026,20.00,op3,Reembolso LOJA C', '01/12/2026,-2.00,op3,Taxa LOJA C'];
+  eq('reembolsos parciais e taxa entram todos', await importar(...parciais), '4 novos, 0 repetidos');
+  eq('com o total certo', soma('op3'), -5200);
+  eq('e reimportar não duplica', await importar(...parciais), '0 novos, 4 repetidos');
+
+  eq('valor corrigido pelo banco não conta duas vezes',
+    await importar('28/11/2026,-81.00,op2,Compra LOJA B'), '0 novos, 1 repetidos');
+
+  db.prepare(`UPDATE transactions SET original_amount_cents = amount_cents, amount_cents = -500
+    WHERE external_id = 'op1' AND amount_cents < 0`).run();
+  eq('nem um valor que a pessoa editou', await importar(compra, reembolso), '0 novos, 2 repetidos');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 sec('Dividir lançamento: o total do app NÃO pode mudar');
 
 // Esta é a invariante que justifica a coluna `has_children` e o `ACTIVE_TX`.
