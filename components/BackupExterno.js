@@ -59,6 +59,10 @@ export default function BackupExterno({ toast }) {
     try {
       const d = await pedir(corpo);
       if ('ligado' in d) setEstado(e => ({ ...e, ultimo: null, erro: null, ...d }));
+      if (d.codigo === 'neste-computador') {
+        if (confirm(d.error)) await agir({ ...corpo, mesmoAssim: true }, aoDarCerto);
+        return;
+      }
       if (d.error) return toast(d.error, '⚠️', null, true);
       await aoDarCerto?.(d);
     } catch { toast(t('externo.err.generic'), '⚠️', null, true); }
@@ -78,18 +82,19 @@ export default function BackupExterno({ toast }) {
     agir({ acao: 'restaurar', pasta, nome: escolhido, senha }, () => window.location.assign('/'));
   };
 
-  const { ligado, ultimo, erro, lugares, senhaMinima } = estado;
+  const { ligado, ultimo, erro, soAqui, lugares, senhaMinima } = estado;
   return <div className="panel" style={{ marginBottom: 16 }}>
     <div className="panel-head" style={{ paddingBottom: 12 }}><div>
       <h2>{t('externo.title')}</h2>
       <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{t('externo.help')}</p>
     </div></div>
     <div className="panel-body">
-      {ligado && <div className={`reconcile-status ${erro ? 'warn' : 'ok'}`} style={{ marginTop: 0, marginBottom: 12 }}>
-        <span>{erro ? '!' : '✓'}</span>
+      {ligado && <div className={`reconcile-status ${erro || soAqui ? 'warn' : 'ok'}`} style={{ marginTop: 0, marginBottom: 12 }}>
+        <span>{erro || soAqui ? '!' : '✓'}</span>
         <div style={{ minWidth: 0 }}>
-          <b>{erro ? t('externo.failing', { date: quando(erro.desde) }) : t('externo.on')}</b>
+          <b>{erro ? t('externo.failing', { date: quando(erro.desde) }) : t(soAqui ? 'externo.localOn' : 'externo.on')}</b>
           {erro && <small>{erro.frase}</small>}
+          {soAqui && !erro && <small>{t('externo.localHint')}</small>}
           <small>{t('externo.last', { date: quando(ultimo.em), size: kb(ultimo.bytes) })}</small>
           <small style={{ overflowWrap: 'anywhere' }}>{estado.pasta}</small>
         </div>

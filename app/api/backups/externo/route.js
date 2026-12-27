@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 const FRASES = {
   'sem-pasta': () => t('externo.err.folder'),
   'mesma-pasta': () => t('externo.err.sameFolder'),
+  'neste-computador': () => t('externo.localConfirm'),
   'sem-permissao': () => t('externo.err.permission'),
   'sem-espaco': () => t('externo.err.space'),
   'senha-curta': () => t('externo.err.shortPassword', { n: SENHA_MINIMA }),
@@ -55,6 +56,6 @@ export async function POST(request) {
     return NextResponse.json({ ok: true, ...estado() });
   } catch (e) {
     if (!e.codigo) console.error(e);
-    return NextResponse.json({ error: frase(e), ...estado() }, { status: e.codigo ? 400 : 500 });
+    return NextResponse.json({ error: frase(e), codigo: e.codigo, ...estado() }, { status: e.codigo ? 400 : 500 });
   }
 }

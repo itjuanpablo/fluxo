@@ -187,7 +187,8 @@ Todo o processamento é local. O Fluxo só usa a internet para buscar cotações
 **Fora do computador.** Em **Gerenciar › Backups › Ativar**, escolha uma pasta que já
 sincroniza (iCloud Drive, OneDrive, Google Drive) ou um pendrive e crie uma senha. O
 Fluxo copia sozinho até uma hora depois de cada mudança, enquanto estiver aberto, e
-guarda um arquivo por dia, dos últimos 30. O arquivo sai daqui já criptografado
+guarda um arquivo por dia, dos últimos 30. Se a pasta parecer ficar só neste
+computador, ele avisa antes de ativar. O arquivo sai daqui já criptografado
 (AES-256-GCM, chave derivada da senha com scrypt); o Fluxo não tem servidor e não
 guarda a senha. **Sem ela não há como recuperar.** Para restaurar, inclusive em outro
 computador, bastam o arquivo e a senha: **Gerenciar › Backups › Restaurar**.

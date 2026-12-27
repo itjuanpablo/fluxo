@@ -11,7 +11,11 @@ import path from 'node:path';
 const TMP = fs.realpathSync(fs.mkdtempSync('/tmp/fluxo-teste-externo-'));
 const pastaDe = (n) => { const p = path.join(TMP, n); fs.mkdirSync(p); return p; };
 process.env.FLUXO_DATA_DIR = pastaDe('dados');
-const NUVEM = pastaDe('nuvem');
+const CASA = pastaDe('casa');
+process.env.HOME = CASA; // é por ela que o Fluxo reconhece as pastas de nuvem
+const ICLOUD = path.join(CASA, 'Library/Mobile Documents/com~apple~CloudDocs');
+const NUVEM = path.join(ICLOUD, 'nuvem');
+fs.mkdirSync(NUVEM, { recursive: true });
 const DENTRO = path.join(NUVEM, 'Fluxo Backups');
 const CONFIG = path.join(process.env.FLUXO_DATA_DIR, 'backup-externo.json');
 const SENHA = 'uma senha de teste';
@@ -42,11 +46,29 @@ try {
   await recusa('pasta que não existe', () => b.ativar({ pasta: path.join(TMP, 'nada'), senha: SENHA }), 'sem-pasta');
   await recusa('caminho relativo', () => b.ativar({ pasta: 'nuvem', senha: SENHA }), 'sem-pasta');
   await recusa('a própria pasta de dados', () => b.ativar({ pasta: process.env.FLUXO_DATA_DIR, senha: SENHA }), 'mesma-pasta');
-  const trancada = pastaDe('trancada');
+  const trancada = path.join(ICLOUD, 'trancada');
+  fs.mkdirSync(trancada);
   fs.chmodSync(trancada, 0o500);
   if (process.getuid() !== 0) await recusa('pasta sem permissão', () => b.ativar({ pasta: trancada, senha: SENHA }), 'sem-permissao');
   fs.chmodSync(trancada, 0o700);
+  // ── pasta que não protege: fica neste mesmo computador ─────────────────────
+  const casa = (p) => { const c = path.join(CASA, p); fs.mkdirSync(c, { recursive: true }); return c; };
+  const locais = ['Downloads', 'Documents/copias', 'Desktop', 'Library/Outra', 'DropboxAntigo'].map(casa);
+  for (const pasta of locais) {
+    await recusa(`avisa: ${path.relative(CASA, pasta)}`, () => b.ativar({ pasta, senha: SENHA }), 'neste-computador');
+    eq('e não grava nada antes do sim', fs.readdirSync(pasta), []);
+  }
+  await recusa('só um sim de verdade vale', () => b.ativar({ pasta: locais[0], senha: SENHA, mesmoAssim: 'x' }), 'neste-computador');
   eq('nenhuma tentativa ligou o backup', b.situacao(), { ligado: false });
+
+  await b.ativar({ pasta: locais[0], senha: SENHA, mesmoAssim: true });
+  eq('com o sim, ativa e a tela continua avisando', [b.situacao().ligado, b.situacao().soAqui], [true, true]);
+  for (const n of ['Desktop', 'Documents']) fs.symlinkSync(path.join(CASA, n), path.join(ICLOUD, n)); // Mesa e Documentos no iCloud
+  for (const pasta of [locais[1], locais[2], ...['Library/CloudStorage/OneDrive-Pessoal', 'Dropbox', 'Google Drive/Backup'].map(casa)]) {
+    await b.ativar({ pasta, senha: SENHA });
+    eq(`não incomoda: ${path.relative(CASA, pasta)}`, b.situacao().soAqui, false);
+  }
+  await b.desligar();
 
   await b.ativar({ pasta: NUVEM, senha: SENHA });
   const [hoje] = fs.readdirSync(DENTRO);
