@@ -7,11 +7,12 @@
 // assim mesmo. Este script transforma esse silêncio em erro de CI.
 //
 // Confere:
-//   1. toda chave usada no código existe nos dois dicionários
-//   2. os dois dicionários têm exatamente o mesmo conjunto de chaves
+//   1. toda chave usada no código existe em todos os dicionários
+//   2. os dicionários têm exatamente o mesmo conjunto de chaves
 //   3. as 12 categorias canônicas têm nome em todos os locales
 //   4. nenhuma tradução es-AR ficou idêntica ao português (cópia esquecida)
 //   5. imperativo em espanhol no voseo (não "arrastra"/"elige"/"guarda")
+//   6. nenhum voseo nem palavra argentina no es-ES, que herda frases do es-AR
 //
 // Exit 1 se algo falhar.
 
@@ -21,7 +22,7 @@ import path from 'path';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const rel = (p) => path.relative(ROOT, p);
 
-const LOCALES = ['pt-BR', 'es-AR'];
+const LOCALES = ['pt-BR', 'es-AR', 'es-ES'];
 const dicts = {};
 for (const loc of LOCALES) {
   dicts[loc] = (await import(path.join(ROOT, 'lib/i18n', `${loc}.js`))).default;
@@ -67,12 +68,22 @@ for (const loc of LOCALES) {
   }
 }
 
-const [a, b] = LOCALES;
-for (const k of Object.keys(dicts[a])) {
-  if (!(k in dicts[b])) falhas.push(`chave '${k}' existe em ${a} mas falta em ${b}`);
+const [a, ...outros] = LOCALES;
+for (const b of outros) {
+  for (const k of Object.keys(dicts[a])) {
+    if (!(k in dicts[b])) falhas.push(`chave '${k}' existe em ${a} mas falta em ${b}`);
+  }
+  for (const k of Object.keys(dicts[b])) {
+    if (!(k in dicts[a])) falhas.push(`chave '${k}' existe em ${b} mas falta em ${a}`);
+  }
 }
-for (const k of Object.keys(dicts[b])) {
-  if (!(k in dicts[a])) falhas.push(`chave '${k}' existe em ${b} mas falta em ${a}`);
+
+// Os {marcadores} também: um "{n}" esquecido some com o número na tela.
+const marcadores = (s) => [...new Set(String(s).match(/\{\w+\}/g) || [])].sort().join(' ');
+for (const [k, v] of Object.entries(dicts['es-ES'])) {
+  if (marcadores(v) !== marcadores(dicts['es-AR'][k])) {
+    falhas.push(`'${k}' em es-ES não tem os mesmos {marcadores} de es-AR`);
+  }
 }
 
 for (const [key] of CATEGORY_SEED.map(s => [s[0]])) {
@@ -114,6 +125,19 @@ for (const [k, v] of Object.entries(dicts['es-AR'])) {
   if (typeof v === 'string' && TUTEO.test(v)) {
     avisos.push(`'${k}' parece tuteo (esperado voseo): ${JSON.stringify(v.slice(0, 60))}`);
   }
+}
+
+// es-ES herda de es-AR o que é comum aos dois. Aqui é FALHA, não aviso: a frase
+// argentina que escapa aparece na tela de quem está na Espanha.
+const ACENTO_OK = new Set(['está', 'aquí', 'ahí', 'así', 'qué', 'más', 'además', 'demás',
+  'después', 'atrás', 'través', 'estás', 'interés', 'creará', 'pedirá', 'ignorará', 'esté', 'sí']);
+const ARGENTINO = new RegExp('(?<!\\p{L})(vos|sos|acá|computadoras?|egresos?|resumen|resúmenes|respaldos?|' +
+  'promedios?|plata|cuotas?(?! de autónomos)|expensas|monotributo|salteados?|períodos?|pendrives?|impagas?|' +
+  'centavos|cotización|caja de ahorro|cargad[oa]s?|agregar|prende[rd]?|celular|presets?|rollover)(?!\\p{L})', 'iu');
+for (const [k, v] of Object.entries(dicts['es-ES'])) {
+  const achado = String(v).match(ARGENTINO)?.[0] ??
+    (String(v).match(/\p{L}+[áéí]s?(?!\p{L})/gu) || []).find(p => !ACENTO_OK.has(p.toLowerCase()));
+  if (achado) falhas.push(`'${k}' em es-ES usa "${achado}", que é da Argentina: ${JSON.stringify(String(v).slice(0, 80))}`);
 }
 
 // ── relatório ──────────────────────────────────────────────────────────────

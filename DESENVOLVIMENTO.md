@@ -122,7 +122,7 @@ via `FLUXO_DATA_DIR` e conferem no fim que o original não mudou.
 
 ## Idioma e moeda
 
-O Fluxo fala **português (pt-BR)** e **espanhol (es-AR)**. Troque pelo botão 🌐
+O Fluxo fala **português (pt-BR)**, **espanhol da Argentina (es-AR)** e **da Espanha (es-ES)**. Troque pelo botão 🌐
 no cabeçalho — a escolha fica salva no seu banco e vale na hora, sem editar
 arquivo nem reiniciar o servidor.
 

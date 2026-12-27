@@ -81,6 +81,16 @@ for (const [frase, esperado] of [
   ['¿Cuánto gasto por mes en comida?', 'media saida - food'],
   ['¿Cuáles son los mayores gastos del mes pasado?', 'maiores saida 2026-08-01..2026-08-31 -'],
   ['¿Cuánto cobré este mes?', 'total entrada 2026-09-01..2026-09-30 -'],
+  ['¿Cuánto he gastado este mes?', 'total saida 2026-09-01..2026-09-30 -'],
+  ['¿Cuánto he gastado en el supermercado en junio?', 'total saida 2026-06-01..2026-06-30 "supermercado"'],
+  ['¿Dónde he gastado más en los últimos 3 meses?', 'categorias saida 2026-07-01..2026-09-16 -'],
+  ['¿Cuánto gasto al mes en alimentación?', 'media saida - food'],
+  ['¿Cuántas veces he ido a Mercadona este mes?', 'vezes saida 2026-09-01..2026-09-30 "mercadona"'],
+  ['¿Cuánto he cobrado este mes?', 'total entrada 2026-09-01..2026-09-30 -'],
+  ['¿Cuánto me han pagado este mes?', 'total entrada 2026-09-01..2026-09-30 -'],
+  ['¿Cuánto me han cobrado este mes?', 'total saida 2026-09-01..2026-09-30 -'],
+  ['¿Cuánto ha entrado este mes?', 'total entrada 2026-09-01..2026-09-30 -'],
+  ['¿Cuánto me ha sobrado este mes?', 'resultado saida 2026-09-01..2026-09-30 -'],
 ]) eq(frase, resumo(frase), esperado);
 
 console.log('\n3. Na dúvida, recusa');

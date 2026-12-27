@@ -44,8 +44,8 @@ pantalla. Desde ahí puedes volver a abrirlo, buscar actualizaciones o salir.
 ## Qué hace
 
 - **Muestra tu mes:** ingresos, gastos, saldo, previsión de gastos y gastos por categoría.
-- **Responde preguntas:** escribe "¿Cuánto gasté en el supermercado en junio?". La cuenta se
-  hace en tu ordenador.
+- **Responde preguntas:** escribe "¿Cuánto he gastado en el supermercado en junio?". La
+  cuenta se hace en tu ordenador.
 - **Avisa de lo importante:** un gasto por encima de lo normal, una suscripción que ha
   subido de precio, una meta en riesgo o una tarjeta a punto de cerrar el mes.
 - **Controla tarjetas y cuentas:** extracto abierto, límite disponible, compras a plazos y
@@ -74,7 +74,7 @@ consultar el cambio de divisas y ver si hay una versión nueva, sin enviar nada 
 Por eso, **activa la copia de seguridad**: si el Mac se estropea o te lo roban, es lo que
 salva tus finanzas.
 
-1. Ve a **Administrar › Respaldos** y haz clic en **Activar**.
+1. Ve a **Administrar › Copias de seguridad** y haz clic en **Activar**.
 2. Elige la carpeta de tu nube (iCloud Drive, OneDrive, Google Drive) o una memoria USB.
 3. Crea una contraseña y guárdala fuera del ordenador. **Sin ella, nadie puede abrir la
    copia, ni siquiera nosotros.**
@@ -82,8 +82,8 @@ salva tus finanzas.
 Mientras está abierto, Fluxo copia solo hasta una hora después de cada cambio y guarda un
 archivo al día, de los últimos 30. El archivo ya sale del Mac cifrado.
 
-¿Has cambiado de Mac? Instala Fluxo en el nuevo, ve a **Administrar › Respaldos ›
-Recuperar**, elige la misma carpeta y escribe la contraseña.
+¿Has cambiado de Mac? Instala Fluxo en el nuevo, ve a **Administrar › Copias de
+seguridad › Restaurar**, elige la misma carpeta y escribe la contraseña.
 
 ## Actualizar
 

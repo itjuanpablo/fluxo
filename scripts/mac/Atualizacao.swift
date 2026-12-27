@@ -68,15 +68,15 @@ extension Fluxo {
                 self.anunciar(v)
                 self.oferecer(v)
             case .emDia:
-                self.avisar(texto("Você já usa a versão mais nova.", "Ya usás la versión más nueva."), "Fluxo \(Fluxo.versaoAtual)")
+                self.avisar(texto("Você já usa a versão mais nova.", "Ya usás la versión más nueva.", "Ya usas la versión más reciente."), "Fluxo \(Fluxo.versaoAtual)")
             case .preparando:
                 self.avisar(
                     texto("Há uma versão nova sendo preparada.", "Hay una versión nueva en preparación."),
-                    texto("Tente de novo daqui a alguns minutos.", "Probá de nuevo en unos minutos."))
+                    texto("Tente de novo daqui a alguns minutos.", "Probá de nuevo en unos minutos.", "Prueba de nuevo en unos minutos."))
             case .semResposta:
                 self.avisar(
-                    texto("Não consegui procurar atualizações.", "No pude buscar actualizaciones."),
-                    texto("Confira sua internet e tente de novo.", "Revisá tu conexión y probá de nuevo."))
+                    texto("Não consegui procurar atualizações.", "No pude buscar actualizaciones.", "No he podido buscar actualizaciones."),
+                    texto("Confira sua internet e tente de novo.", "Revisá tu conexión y probá de nuevo.", "Comprueba tu conexión y prueba de nuevo."))
             }
         }
     }
@@ -118,7 +118,8 @@ extension Fluxo {
         a.messageText = texto("O Fluxo \(v.versao) está disponível. Atualizar agora?", "Fluxo \(v.versao) está disponible. ¿Actualizar ahora?")
         a.informativeText = texto(
             "Seus dados continuam aqui, e o Fluxo guarda uma cópia antes. Ele fecha e abre de novo sozinho no fim.",
-            "Tus datos siguen acá, y Fluxo guarda una copia antes. Al terminar, se cierra y se vuelve a abrir solo.")
+            "Tus datos siguen acá, y Fluxo guarda una copia antes. Al terminar, se cierra y se vuelve a abrir solo.",
+            "Tus datos siguen aquí, y Fluxo guarda antes una copia. Al terminar, se cierra y se vuelve a abrir solo.")
         a.addButton(withTitle: texto("Atualizar", "Actualizar"))
         a.addButton(withTitle: texto("Depois", "Después"))
         if perguntar(a) { atualizar(v) }
@@ -131,9 +132,10 @@ extension Fluxo {
         guard !app.path.hasPrefix("/Volumes/"), !app.path.contains("/AppTranslocation/"),
               FileManager.default.isWritableFile(atPath: app.deletingLastPathComponent().path) else {
             return avisar(
-                texto("Coloque o Fluxo na pasta Aplicativos.", "Poné Fluxo en la carpeta Aplicaciones."),
+                texto("Coloque o Fluxo na pasta Aplicativos.", "Poné Fluxo en la carpeta Aplicaciones.", "Pon Fluxo en la carpeta Aplicaciones."),
                 texto("Daqui ele não consegue se atualizar. Encerre o Fluxo, arraste o ícone para Aplicativos e abra por lá.",
-                      "Desde acá no puede actualizarse. Salí de Fluxo, arrastrá el ícono a Aplicaciones y abrilo desde ahí."))
+                      "Desde acá no puede actualizarse. Salí de Fluxo, arrastrá el ícono a Aplicaciones y abrilo desde ahí.",
+                      "Desde aquí no puede actualizarse. Sal de Fluxo, arrastra el icono a Aplicaciones y ábrelo desde ahí."))
         }
         atualizando = true
         item.button?.title = "Fluxo ↓"
@@ -184,14 +186,14 @@ extension Fluxo {
         anunciar(v)
         let motivo: String
         switch erro {
-        case "sem-download": motivo = texto("O download não terminou. Confira sua internet.", "La descarga no terminó. Revisá tu conexión.")
-        case "nao-confere": motivo = texto("O arquivo baixado não é igual ao publicado, então não foi usado.", "El archivo descargado no es igual al publicado, así que no se usó.")
-        case "incompativel": motivo = texto("Essa versão não funciona neste Mac.", "Esa versión no funciona en esta Mac.")
-        case "sem-permissao": motivo = texto("O macOS não deixou trocar o aplicativo.", "macOS no dejó reemplazar la aplicación.")
-        default: motivo = texto("Algo deu errado durante a atualização.", "Algo salió mal durante la actualización.")
+        case "sem-download": motivo = texto("O download não terminou. Confira sua internet.", "La descarga no terminó. Revisá tu conexión.", "La descarga no ha terminado. Comprueba tu conexión.")
+        case "nao-confere": motivo = texto("O arquivo baixado não é igual ao publicado, então não foi usado.", "El archivo descargado no es igual al publicado, así que no se usó.", "El archivo descargado no es igual al publicado, así que no se ha usado.")
+        case "incompativel": motivo = texto("Essa versão não funciona neste Mac.", "Esa versión no funciona en esta Mac.", "Esa versión no funciona en este Mac.")
+        case "sem-permissao": motivo = texto("O macOS não deixou trocar o aplicativo.", "macOS no dejó reemplazar la aplicación.", "macOS no ha dejado sustituir la aplicación.")
+        default: motivo = texto("Algo deu errado durante a atualização.", "Algo salió mal durante la actualización.", "Algo ha salido mal durante la actualización.")
         }
-        avisar(texto("O Fluxo não foi atualizado.", "Fluxo no se actualizó."),
-               motivo + texto(" Você continua na versão \(Fluxo.versaoAtual), com seus dados.", " Seguís en la versión \(Fluxo.versaoAtual), con tus datos."))
+        avisar(texto("O Fluxo não foi atualizado.", "Fluxo no se actualizó.", "Fluxo no se ha actualizado."),
+               motivo + texto(" Você continua na versão \(Fluxo.versaoAtual), com seus dados.", " Seguís en la versión \(Fluxo.versaoAtual), con tus datos.", " Sigues en la versión \(Fluxo.versaoAtual), con tus datos."))
     }
 
     /// A versão nova abriu: a anterior, guardada pela troca, não é mais precisa.

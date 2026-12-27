@@ -33,6 +33,14 @@ const TEXTO = {
     details: 'Detalles técnicos',
     lang: 'es-AR',
   },
+  'es-ES': {
+    title: 'La aplicación no se ha podido cargar',
+    safe: 'Tus datos están guardados.',
+    text: 'El error ha ocurrido antes de mostrar la pantalla. Tus datos siguen en tu ordenador, intactos — la base de datos solo cambia cuando importas o editas algo.',
+    reload: 'Recargar',
+    details: 'Detalles técnicos',
+    lang: 'es-ES',
+  },
 };
 
 export default function GlobalError({ error, reset }) {

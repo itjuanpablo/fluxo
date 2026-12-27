@@ -30,8 +30,9 @@ const antes = fs.existsSync(DB_REAL) ? fs.statSync(DB_REAL) : null;
 const { getDb, setSetting, getSetting, localeSettings, localeWasChosen } =
   await import(path.join(ROOT, 'lib/db.js'));
 const { t } = await import(path.join(ROOT, 'lib/i18n/index.js'));
-const { fmtMoney, fmtMonthLong, fmtDate, currencySymbol } =
+const { fmtMoney, fmtMoneyIn, fmtMonthLong, fmtDate, currencySymbol } =
   await import(path.join(ROOT, 'lib/format.js'));
+const { categorize } = await import(path.join(ROOT, 'lib/categorizer.js'));
 const { resolveLocale, resolveCurrency, DEFAULT_LOCALE, localeFromAcceptLanguage } =
   await import(path.join(ROOT, 'lib/config.js'));
 const { setBrowserLocale } = await import(path.join(ROOT, 'lib/locale-state.js'));
@@ -80,6 +81,7 @@ eq('exato', al('es-AR,es;q=0.9,en;q=0.8'), 'es-AR');
 eq('caixa alta/baixa não importa', al('ES-ar'), 'es-AR');
 eq('espanhol de outro país cai no espanhol que existe', al('es-MX,es;q=0.9'), 'es-AR');
 eq('espanhol genérico também', al('es'), 'es-AR');
+eq('espanhol da Espanha tem o seu', al('es-ES,es;q=0.9,en;q=0.8'), 'es-ES');
 eq('português de Portugal cai no português que existe', al('pt-PT'), 'pt-BR');
 // Peso (q=) manda: o navegador diz o que prefere, e a ordem do texto pode mentir.
 eq('respeita o peso q=, não a ordem', al('en;q=0.5,es-AR;q=0.9'), 'es-AR');
@@ -123,6 +125,27 @@ for (let i = 0; i < 3; i++) {
   eq(`ciclo ${i + 1}: es-AR`, t('dash.expenses'), 'Egresos');
   setSetting(db, 'locale', 'pt-BR');
   eq(`ciclo ${i + 1}: pt-BR`, t('dash.expenses'), 'Saídas');
+}
+
+sec('Espanhol da Espanha');
+{
+  db.prepare("DELETE FROM settings WHERE key IN ('locale', 'currency')").run();
+  setBrowserLocale('es-ES');
+  eq('abre no idioma e na moeda da Espanha', JSON.stringify(localeSettings(db)),
+    JSON.stringify({ locale: 'es-ES', currency: 'EUR' }));
+  eq('texto próprio', t('dash.expenses'), 'Gastos');
+  eq('texto comum aos dois', t('dash.income'), 'Ingresos');
+  eq('milhar com ponto em quatro dígitos', fmtMoney(129087).replace(/\s/g, ' '), '1.290,87 €');
+  eq('dólar também', fmtMoneyIn(129087, 'USD').replace(/\s/g, ' '), '1.290,87 US$');
+  for (const [desc, cat] of [
+    ['COMPRA MERCADONA VALENCIA', 'food'], ['UBER EATS MADRID', 'food'], ['UBER TRIP', 'transport'],
+    ['RECIBO IBERDROLA', 'housing'], ['COMPRA INTERNET EN AMAZON', 'shopping'], ['NOMINA DICIEMBRE', 'income'],
+    ['ACCIDENTAL', 'to_review'], ['BIZUM DE ANA', 'to_review'],
+  ]) eq(`categoria: ${desc}`, categorize(desc), cat);
+  setSetting(db, 'locale', 'es-AR');
+  eq('a Argentina continua como era', t('dash.expenses'), 'Egresos');
+  setSetting(db, 'locale', 'pt-BR');
+  setBrowserLocale(null);
 }
 
 sec('Moeda é independente do idioma');
