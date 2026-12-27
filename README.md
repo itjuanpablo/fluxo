@@ -1,3 +1,7 @@
+<!-- A tradução é o README.es.md: ao mudar um, mude o outro. -->
+
+[![Português](https://img.shields.io/badge/Portugu%C3%AAs-6d4aff?style=for-the-badge)](README.md) [![Español](https://img.shields.io/badge/Espa%C3%B1ol-6e7681?style=for-the-badge)](README.es.md)
+
 # Fluxo — Finanças Pessoais
 
 Dashboard local de finanças: importa extratos e faturas (PDF, OFX, CSV), categoriza automaticamente e aprende com suas correções. Dados 100% na sua máquina (`data/fluxo.db`), nada sai do seu computador.
