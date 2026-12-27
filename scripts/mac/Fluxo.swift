@@ -8,11 +8,7 @@ import Darwin
 import UniformTypeIdentifiers
 
 let espanhol = Locale.preferredLanguages.first?.hasPrefix("es") ?? false
-let daEspanha = Locale.preferredLanguages.first == "es-ES"
-/// `espanha` só quando a frase muda em relação ao espanhol da Argentina.
-func texto(_ pt: String, _ es: String, _ espanha: String? = nil) -> String {
-    !espanhol ? pt : daEspanha ? espanha ?? es : es
-}
+func texto(_ pt: String, _ es: String) -> String { espanhol ? es : pt }
 
 final class Fluxo: NSObject, NSApplicationDelegate {
     var item: NSStatusItem!
@@ -134,7 +130,7 @@ final class Fluxo: NSObject, NSApplicationDelegate {
             s.terminationHandler = { [weak self] _ in
                 DispatchQueue.main.async {
                     guard let self, !self.saindo else { return }
-                    self.falhar(texto("O Fluxo parou de funcionar.", "Fluxo dejó de funcionar.", "Fluxo ha dejado de funcionar."))
+                    self.falhar(texto("O Fluxo parou de funcionar.", "Fluxo ha dejado de funcionar."))
                 }
             }
             try s.run()
@@ -158,7 +154,7 @@ final class Fluxo: NSObject, NSApplicationDelegate {
                     self.apagarVersaoAnterior()
                     if !self.jaProcurou { self.jaProcurou = true; self.procurarAoAbrir() }
                 } else if Date() > fim {
-                    self.falhar(texto("O Fluxo demorou demais para abrir.", "Fluxo tardó demasiado en abrir.", "Fluxo ha tardado demasiado en abrirse."))
+                    self.falhar(texto("O Fluxo demorou demais para abrir.", "Fluxo ha tardado demasiado en abrirse."))
                 } else {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.esperar(ate: fim) }
                 }
@@ -184,10 +180,9 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         guard !FileManager.default.fileExists(atPath: dados.appendingPathComponent("fluxo.db").path),
               let pasta = instalacaoAntiga() else { return }
         let a = NSAlert()
-        a.messageText = texto("Você já usa o Fluxo neste Mac. Quer trazer seus dados?", "Ya usás Fluxo en esta Mac. ¿Querés traer tus datos?", "Ya usas Fluxo en este Mac. ¿Quieres traer tus datos?")
+        a.messageText = texto("Você já usa o Fluxo neste Mac. Quer trazer seus dados?", "Ya usas Fluxo en este Mac. ¿Quieres traer tus datos?")
         a.informativeText = texto(
             "Eles serão copiados da pasta abaixo, que continua como está.\n\n",
-            "Se copian de la carpeta de abajo, que queda como está.\n\n",
             "Se copian de la carpeta de abajo, que se queda como está.\n\n") + pasta.path
         a.addButton(withTitle: texto("Trazer meus dados", "Traer mis datos"))
         a.addButton(withTitle: texto("Começar vazio", "Empezar vacío"))
@@ -200,18 +195,17 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         p.canChooseDirectories = true
         p.canChooseFiles = true
         p.allowedContentTypes = [UTType(filenameExtension: "db") ?? .data]
-        p.message = texto("Escolha a pasta do outro Fluxo ou um backup (.db).", "Elegí la carpeta del otro Fluxo o una copia (.db).", "Elige la carpeta del otro Fluxo o una copia (.db).")
+        p.message = texto("Escolha a pasta do outro Fluxo ou um backup (.db).", "Elige la carpeta del otro Fluxo o una copia (.db).")
         p.prompt = texto("Trazer", "Traer")
         p.directoryURL = instalacaoAntiga()
         guard p.runModal() == .OK, let origem = p.url else { return }
 
         let a = NSAlert()
-        a.messageText = texto("Substituir os dados deste aplicativo?", "¿Reemplazar los datos de esta aplicación?", "¿Sustituir los datos de esta aplicación?")
+        a.messageText = texto("Substituir os dados deste aplicativo?", "¿Sustituir los datos de esta aplicación?")
         a.informativeText = texto(
             "O que está aqui hoje dá lugar aos dados escolhidos. Antes, o Fluxo guarda uma cópia, que você pode restaurar em Gerenciar.",
-            "Lo que hay hoy acá se reemplaza por los datos elegidos. Antes, Fluxo guarda una copia, que podés restaurar en Administrar.",
             "Lo que hay ahora aquí se sustituye por los datos elegidos. Antes, Fluxo guarda una copia, que puedes restaurar en Administrar.")
-        a.addButton(withTitle: texto("Substituir", "Reemplazar", "Sustituir"))
+        a.addButton(withTitle: texto("Substituir", "Sustituir"))
         a.addButton(withTitle: texto("Cancelar", "Cancelar"))
         guard perguntar(a) else { return }
         pronto = false
@@ -253,14 +247,12 @@ final class Fluxo: NSObject, NSApplicationDelegate {
             a.messageText = texto("Pronto: \(n) lançamentos copiados.", "Listo: \(n) movimientos copiados.")
             a.informativeText = texto(
                 "A partir de agora, use só este aplicativo. O outro Fluxo continua funcionando, mas o que você lançar em um não aparece no outro.",
-                "De ahora en más, usá solo esta aplicación. El otro Fluxo sigue funcionando, pero lo que cargues en uno no aparece en el otro.",
                 "A partir de ahora, usa solo esta aplicación. El otro Fluxo sigue funcionando, pero lo que añadas en uno no aparece en el otro.")
         } else {
             a.alertStyle = .warning
-            a.messageText = texto("Não consegui trazer os dados.", "No pude traer los datos.", "No he podido traer los datos.")
+            a.messageText = texto("Não consegui trazer os dados.", "No he podido traer los datos.")
             a.informativeText = motivo(r["erro"] as? String) + texto(
                 " Nada foi alterado. Você pode tentar de novo pelo menu Fluxo, no alto da tela.",
-                " No se cambió nada. Podés volver a intentar desde el menú Fluxo, arriba en la pantalla.",
                 " No se ha cambiado nada. Puedes volver a intentarlo desde el menú Fluxo, en la parte superior de la pantalla.")
         }
         _ = perguntar(a)
@@ -274,9 +266,8 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         case "mesma-pasta": return texto("Essa já é a pasta deste aplicativo.", "Esa ya es la carpeta de esta aplicación.")
         case "sem-permissao": return texto(
             "O macOS não deixou o Fluxo ler essa pasta. Libere em Ajustes > Privacidade e Segurança > Arquivos e Pastas.",
-            "macOS no dejó que Fluxo leyera esa carpeta. Habilitala en Ajustes > Privacidad y seguridad > Archivos y carpetas.",
             "macOS no ha dejado que Fluxo lea esa carpeta. Permítelo en Ajustes del Sistema > Privacidad y seguridad > Archivos y carpetas.")
-        default: return texto("Algo deu errado durante a cópia.", "Algo salió mal durante la copia.", "Algo ha salido mal durante la copia.")
+        default: return texto("Algo deu errado durante a cópia.", "Algo ha salido mal durante la copia.")
         }
     }
 
@@ -289,7 +280,6 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         a.messageText = motivo
         a.informativeText = texto(
             "Seus dados continuam guardados neste Mac. Abra o Fluxo de novo; se repetir, envie este arquivo para o suporte:\n\n",
-            "Tus datos siguen guardados en esta Mac. Volvé a abrir Fluxo; si se repite, enviá este archivo a soporte:\n\n",
             "Tus datos siguen guardados en este Mac. Vuelve a abrir Fluxo; si se repite, envía este archivo a soporte:\n\n") + registro.path
         a.runModal()
         NSApp.terminate(nil)

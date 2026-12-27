@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import EstadoVazio from '@/components/EstadoVazio';
-import AcoesCabecalho from '@/components/AcoesCabecalho';
+import Cabecalho from '@/components/Cabecalho';
 import { t } from '@/lib/i18n';
 import { fmtMoney, fmtMoney0, fmtMonthShort, fmtMonthLong, fmtDate } from '@/lib/format';
 
@@ -29,21 +29,15 @@ export default function Evolucao() {
 
   return (
     <div className="container">
-      <header>
-        <div className="logo" style={{ gap: 14 }}>
-          <a href="/" className="hbtn desk-only" title={t('nav.dashboard')} aria-label={t('nav.dashboard')} style={{ textDecoration: 'none' }}>←<span className="hbtn-label">{t('nav.dashboard')}</span></a>
-          <span>📈 {t('evolution.title')}</span>
-        </div>
-        <AcoesCabecalho>
-          {data.years?.length > 1 && (
-            <select className="control" value={ano} onChange={e => setAno(e.target.value)}
-              aria-label={t('evolution.yearFilter')}>
-              <option value="">{t('filter.allPeriod')}</option>
-              {data.years.map(y => <option key={y} value={y}>{y}</option>)}
-            </select>
-          )}
-        </AcoesCabecalho>
-      </header>
+      <Cabecalho titulo={t('evolution.title')}>
+        {data.years?.length > 1 && (
+          <select className="control" value={ano} onChange={e => setAno(e.target.value)}
+            aria-label={t('evolution.yearFilter')}>
+            <option value="">{t('filter.allPeriod')}</option>
+            {data.years.map(y => <option key={y} value={y}>{y}</option>)}
+          </select>
+        )}
+      </Cabecalho>
 
       {(data.erro || !data.months?.length) ? (
         <EstadoVazio icone="📈"

@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import ContasAPagar from '@/components/ContasAPagar';
 import EstadoVazio from '@/components/EstadoVazio';
 import DividirLancamento from '@/components/DividirLancamento';
-import AcoesCabecalho from '@/components/AcoesCabecalho';
+import Cabecalho from '@/components/Cabecalho';
+import Icone from '@/components/Icone';
 import BackupExterno from '@/components/BackupExterno';
 import { t, tn } from '@/lib/i18n';
+import { SECOES } from '@/lib/navegacao';
 import { CAT } from '@/lib/categories';
 import { CURRENCIES } from '@/lib/config';
 import { stripInstallment } from '@/lib/parsers/labels';
@@ -18,17 +21,6 @@ import { localIsoDate } from '@/lib/insights';
 
 const PALETTE = ['#f97316', '#3b82f6', '#8b5cf6', '#ec4899', '#a855f7', '#06b6d4',
   '#14b8a6', '#eab308', '#f43f5e', '#22c55e', '#64748b', '#94a3b8'];
-const TABS = [
-  ['lancamentos', '☰', 'manage.tab.tx'],
-  ['categorias', '🏷', 'manage.tab.cats'],
-  ['contas', '💳', 'manage.tab.accounts'],
-  ['apagar', '📅', 'bills.title'],
-  ['assinaturas', '↻', 'bills.subscriptionTitle'],
-  ['essenciais', '⌂', 'bills.essentialTitle'],
-  ['regras', '🧠', 'manage.tab.rules'],
-  ['importacoes', '🗂', 'import.batches'],
-  ['backups', '💾', 'manage.tab.backups'],
-];
 
 let toastId = 0;
 
@@ -75,7 +67,11 @@ export default function Gerenciar() {
   // Quem decide qual dos dois mundos aparece é o CSS, não JavaScript medindo a
   // tela. Medir largura no cliente para escolher o que renderizar produz
   // mismatch de hidratação: o servidor não sabe o tamanho do aparelho.
-  const [tab, setTab] = useState(null);
+  //
+  // A URL é a fonte da verdade: o menu lateral, o botão de voltar do navegador e
+  // o gesto de deslizar no iPhone mudam só o endereço, e a tela acompanha.
+  const pedida = useSearchParams().get('tab');
+  const tab = SECOES.some(([k]) => k === pedida) ? pedida : null;
   const secao = tab ?? 'lancamentos';   // o que o conteúdo mostra
   const [txs, setTxs] = useState(null);
   const [colors, setColors] = useState({});
@@ -113,36 +109,49 @@ export default function Gerenciar() {
     setBackups(bk.backups || []);
   }
 
-  useEffect(() => {
-    // A URL é a fonte da verdade da navegação, inclusive quando quem mudou foi
-    // o botão de voltar do navegador (ou o gesto de deslizar, no iPhone).
-    const daUrl = () => {
-      const p = new URLSearchParams(window.location.search).get('tab');
-      setTab(p && TABS.some(([k]) => k === p) ? p : null);
-    };
-    daUrl();
-    window.addEventListener('popstate', daUrl);
-    loadAll();
-    return () => window.removeEventListener('popstate', daUrl);
-  }, []);
+  useEffect(() => { loadAll(); }, []);
 
   // `pushState`, não `replaceState`: no celular a pessoa entra numa seção e o
   // reflexo é deslizar de volta. Sem entrada no histórico, esse gesto jogava
   // para fora de Administrar inteiro — a tela dizia "estou dentro de Regras" e
   // o telefone discordava.
   const switchTab = k => {
-    setTab(k);
     const url = new URL(window.location);
     url.searchParams.set('tab', k);
     window.history.pushState(null, '', url);
   };
 
   const voltarAoMenu = () => {
-    setTab(null);
     const url = new URL(window.location);
     url.searchParams.delete('tab');
     window.history.pushState(null, '', url);
   };
+
+  async function undoBatch(b) {
+    // Desfazer é DELETE físico: leva embora também as transações que a pessoa
+    // corrigiu à mão, e correção manual não volta do arquivo original. Por isso
+    // a contagem aparece ANTES, no confirm — depois do clique não há como avisar.
+    const edited = (txs || []).filter(tx =>
+      tx.batch_id === b.id &&
+      (tx.original_date != null || tx.original_description != null ||
+       tx.original_amount_cents != null)).length;
+    const aviso = edited > 0 ? `\n\n${tn(edited, 'import.undoManual')}` : '';
+    if (!confirm(t('import.undoConfirm', { file: b.file_name, n: b.inserted }) + aviso)) return;
+    const res = await fetch('/api/batches', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: b.id }),
+    });
+    const data = await res.json();
+    toast(data.error || t('import.undone', { n: data.removed }), data.error ? '⚠️' : '↩️', null, !!data.error);
+    // O servidor conta de novo (a tela pode estar com dado velho) e diz onde
+    // ficou o backup — é por ali que a pessoa recupera o que acabou de apagar.
+    if (!data.error && data.manuallyEdited > 0) {
+      toast(tn(data.manuallyEdited, 'import.undoManual'), '⚠️', null, true);
+    }
+    if (!data.error && data.backup) toast(t('import.undoBackup', { file: data.backup }), '💾');
+    await loadAll();
+  }
 
   if (!txs) return <div className="container"><div className="loading">{t('common.loading')}</div></div>;
 
@@ -152,20 +161,14 @@ export default function Gerenciar() {
 
   return (
     <div className="container">
-      <header>
-        <div className="logo" style={{ gap: 14 }}>
-          <a href="/" className="hbtn desk-only" title={t('nav.dashboard')} aria-label={t('nav.dashboard')} style={{ textDecoration: 'none' }}>←<span className="hbtn-label">{t('nav.dashboard')}</span></a>
-          <span><img src="/icon.svg" alt="" width={26} height={26} style={{ borderRadius: 8, verticalAlign: 'middle', marginRight: 8 }} />{t('nav.manage')}</span>
-        </div>
-        <AcoesCabecalho pin />
-      </header>
+      <Cabecalho titulo={t('nav.manage')} soCelular />
 
       <div className={`manage-layout ${tab ? 'com-secao' : 'sem-secao'}`}>
         <nav className="manage-side">
-          {TABS.map(([k, ico, labelKey]) => (
+          {SECOES.map(([k, icone, labelKey]) => (
             <button key={k} className={`side-item ${secao === k ? 'active' : ''}`}
               onClick={() => switchTab(k)}>
-              <span className="side-ico">{ico}</span>
+              <span className="side-ico"><Icone nome={icone} /></span>
               <span className="side-label">{t(labelKey)}</span>
               {k === 'regras' && rules.length > 0 && <span className="side-badge">{rules.length}</span>}
             </button>
@@ -249,12 +252,7 @@ export default function Gerenciar() {
                         <div style={{ fontWeight: 500 }}>{b.file_name}</div>
                         <div className="sub">{t('import.batchSub', { kind: b.kind, inserted: b.inserted, skipped: b.skipped, at: b.imported_at })}</div>
                       </div>
-                      <button className="danger-btn" onClick={async () => {
-                        if (!confirm(t('import.undoConfirm', { file: b.file_name, n: b.inserted }))) return;
-                        const d = await api('/api/batches', 'DELETE', { id: b.id });
-                        toast(d.error || t('import.undone', { n: d.removed }), d.error ? '⚠️' : '↩️', null, !!d.error);
-                        await loadAll();
-                      }}>↩ {t('common.undo')}</button>
+                      <button className="danger-btn" onClick={() => undoBatch(b)}>↩ {t('common.undo')}</button>
                     </div>
                   ))}
               </div>

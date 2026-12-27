@@ -33,7 +33,7 @@ const { t } = await import(path.join(ROOT, 'lib/i18n/index.js'));
 const { fmtMoney, fmtMoneyIn, fmtMonthLong, fmtDate, currencySymbol } =
   await import(path.join(ROOT, 'lib/format.js'));
 const { categorize } = await import(path.join(ROOT, 'lib/categorizer.js'));
-const { resolveLocale, resolveCurrency, DEFAULT_LOCALE, localeFromAcceptLanguage } =
+const { resolveLocale, resolveCurrency, DEFAULT_LOCALE, localeFromAcceptLanguage, currencyFromAcceptLanguage } =
   await import(path.join(ROOT, 'lib/config.js'));
 const { setBrowserLocale } = await import(path.join(ROOT, 'lib/locale-state.js'));
 
@@ -77,23 +77,27 @@ eq('e a moeda acompanha o padrão', resolveCurrency(), 'BRL');
 
 sec('Accept-Language → idioma');
 const al = localeFromAcceptLanguage;
-eq('exato', al('es-AR,es;q=0.9,en;q=0.8'), 'es-AR');
-eq('caixa alta/baixa não importa', al('ES-ar'), 'es-AR');
-eq('espanhol de outro país cai no espanhol que existe', al('es-MX,es;q=0.9'), 'es-AR');
-eq('espanhol genérico também', al('es'), 'es-AR');
-eq('espanhol da Espanha tem o seu', al('es-ES,es;q=0.9,en;q=0.8'), 'es-ES');
+eq('exato', al('es-ES,es;q=0.9,en;q=0.8'), 'es-ES');
+eq('caixa alta/baixa não importa', al('ES-es'), 'es-ES');
+eq('espanhol de outro país cai no espanhol que existe', al('es-MX,es;q=0.9'), 'es-ES');
+eq('espanhol genérico também', al('es'), 'es-ES');
+eq('Espanha abre na moeda do idioma', currencyFromAcceptLanguage('es-ES,es;q=0.9'), null);
+eq('espanhol de fora continua em pesos', currencyFromAcceptLanguage('es-AR,es;q=0.9'), 'ARS');
+eq('português não mexe na moeda', currencyFromAcceptLanguage('pt-BR,es;q=0.5'), null);
 eq('português de Portugal cai no português que existe', al('pt-PT'), 'pt-BR');
 // Peso (q=) manda: o navegador diz o que prefere, e a ordem do texto pode mentir.
-eq('respeita o peso q=, não a ordem', al('en;q=0.5,es-AR;q=0.9'), 'es-AR');
+eq('respeita o peso q=, não a ordem', al('en;q=0.5,es-ES;q=0.9'), 'es-ES');
 eq('idioma não suportado não vira palpite', al('en-US,en;q=0.9'), null);
 eq('curinga é ignorado', al('*'), null);
 eq('cabeçalho vazio', al(''), null);
 eq('cabeçalho ausente', al(undefined), null);
 
 sec('Detecção na primeira execução');
-setBrowserLocale('es-AR');
-eq('sem escolha gravada, o navegador decide', localeSettings(db).locale, 'es-AR');
-eq('e a moeda vem junto do idioma detectado', localeSettings(db).currency, 'ARS');
+setBrowserLocale('es-ES', 'ARS');
+eq('sem escolha gravada, o navegador decide', localeSettings(db).locale, 'es-ES');
+eq('e a moeda vem junto', localeSettings(db).currency, 'ARS');
+setBrowserLocale('es-ES');
+eq('da Espanha, em euros', localeSettings(db).currency, 'EUR');
 ok('texto sai em espanhol', t('dash.income') === 'Ingresos', t('dash.income'));
 ok('ainda assim nada foi gravado', localeWasChosen(db) === false);
 
@@ -102,17 +106,17 @@ setSetting(db, 'locale', 'pt-BR');
 eq('escolha da tela vence o navegador', localeSettings(db).locale, 'pt-BR');
 ok('e texto acompanha', t('dash.income') === 'Entradas');
 db.prepare("DELETE FROM settings WHERE key = 'locale'").run();
-eq('apagando a escolha, o palpite volta', localeSettings(db).locale, 'es-AR');
+eq('apagando a escolha, o palpite volta', localeSettings(db).locale, 'es-ES');
 setSetting(db, 'locale', 'pt-BR');
 setSetting(db, 'currency', 'BRL');
 eq('resolveLocale concorda com o banco', resolveLocale(), DEFAULT_LOCALE);
 
 sec('Troca de idioma');
-setSetting(db, 'locale', 'es-AR');
-eq('locale ativo mudou', resolveLocale(), 'es-AR');
+setSetting(db, 'locale', 'es-ES');
+eq('locale ativo mudou', resolveLocale(), 'es-ES');
 eq('texto mudou', t('dash.income'), 'Ingresos');
 eq('mês mudou', fmtMonthLong('2026-07'), 'Julio 2026');
-eq('categoria canônica mudou', t('cat.food'), 'Comida');
+eq('categoria canônica mudou', t('cat.food'), 'Alimentación');
 
 setSetting(db, 'locale', 'pt-BR');
 eq('volta para português', t('dash.income'), 'Entradas');
@@ -121,8 +125,8 @@ eq('mês volta', fmtMonthLong('2026-07'), 'Julho 2026');
 // Ida e volta várias vezes: pega formatador que ficou preso na carga do módulo
 sec('Idempotência (formatador não pode ficar preso)');
 for (let i = 0; i < 3; i++) {
-  setSetting(db, 'locale', 'es-AR');
-  eq(`ciclo ${i + 1}: es-AR`, t('dash.expenses'), 'Egresos');
+  setSetting(db, 'locale', 'es-ES');
+  eq(`ciclo ${i + 1}: es-ES`, t('dash.expenses'), 'Gastos');
   setSetting(db, 'locale', 'pt-BR');
   eq(`ciclo ${i + 1}: pt-BR`, t('dash.expenses'), 'Saídas');
 }
@@ -134,7 +138,6 @@ sec('Espanhol da Espanha');
   eq('abre no idioma e na moeda da Espanha', JSON.stringify(localeSettings(db)),
     JSON.stringify({ locale: 'es-ES', currency: 'EUR' }));
   eq('texto próprio', t('dash.expenses'), 'Gastos');
-  eq('texto comum aos dois', t('dash.income'), 'Ingresos');
   eq('milhar com ponto em quatro dígitos', fmtMoney(129087).replace(/\s/g, ' '), '1.290,87 €');
   eq('dólar também', fmtMoneyIn(129087, 'USD').replace(/\s/g, ' '), '1.290,87 US$');
   for (const [desc, cat] of [
@@ -142,8 +145,6 @@ sec('Espanhol da Espanha');
     ['RECIBO IBERDROLA', 'housing'], ['COMPRA INTERNET EN AMAZON', 'shopping'], ['NOMINA DICIEMBRE', 'income'],
     ['ACCIDENTAL', 'to_review'], ['BIZUM DE ANA', 'to_review'],
   ]) eq(`categoria: ${desc}`, categorize(desc), cat);
-  setSetting(db, 'locale', 'es-AR');
-  eq('a Argentina continua como era', t('dash.expenses'), 'Egresos');
   setSetting(db, 'locale', 'pt-BR');
   setBrowserLocale(null);
 }
@@ -152,7 +153,7 @@ sec('Moeda é independente do idioma');
 setSetting(db, 'locale', 'pt-BR');
 setSetting(db, 'currency', 'BRL');
 eq('base: real em português', fmtMoney(123456), 'R$ 1.234,56');
-setSetting(db, 'locale', 'es-AR');
+setSetting(db, 'locale', 'es-ES');
 ok('trocar idioma NÃO troca a moeda', resolveCurrency() === 'BRL',
   `moeda virou ${resolveCurrency()} — valores em reais seriam lidos como pesos`);
 ok('valor segue identificado como real', fmtMoney(123456).includes('BRL') || fmtMoney(123456).includes('R$'),
@@ -160,7 +161,8 @@ ok('valor segue identificado como real', fmtMoney(123456).includes('BRL') || fmt
 
 setSetting(db, 'currency', 'ARS');
 eq('trocar a moeda explicitamente funciona', currencySymbol(), '$');
-eq('valor em pesos', fmtMoney(123456), '$ 1.234,56');
+eq('com pesos, comércio da Argentina', categorize('MONOTRIBUTO'), 'financial');
+eq('valor em pesos', fmtMoney(123456).replace(/\s/g, ' '), '1.234,56 $');
 
 setSetting(db, 'locale', 'pt-BR');
 ok('moeda continua ARS depois de voltar o idioma', resolveCurrency() === 'ARS');
@@ -210,7 +212,8 @@ sec('Migração v7 — instalação antiga volta a detectar');
   eq('semente de idioma foi removida', m.locale, null);
   eq('esquema subiu para a versão atual', m.versao, SCHEMA_ATUAL);
 
-  // passo 3: quem ESCOLHEU outro idioma não é tocado pela migração
+  // passo 3: quem escolheu o antigo espanhol da Argentina passa para o da
+  // Espanha SEM trocar a moeda, que vinha do idioma e nunca foi gravada
   const dir2 = path.join(TMP, 'escolhida');
   fs.mkdirSync(path.join(dir2, 'data'), { recursive: true });
   const rodar2 = (codigo) => execFileSync(
@@ -225,9 +228,10 @@ sec('Migração v7 — instalação antiga volta a detectar');
   `);
   const preservado = rodar2(`
     const { getDb, getSetting } = await import('${ROOT}/lib/db.js');
-    console.log(getSetting(getDb(), 'locale') ?? 'null');
+    const db = getDb();
+    console.log(getSetting(db, 'locale') + ' ' + getSetting(db, 'currency'));
   `);
-  eq('escolha humana sobrevive à migração', preservado, 'es-AR');
+  eq('es-AR vira es-ES e continua em pesos', preservado, 'es-ES ARS');
 }
 
 sec('Next 15: o layout espera os cabeçalhos');

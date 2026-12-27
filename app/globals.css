@@ -38,34 +38,105 @@ body {
 }
 .container { max-width: 1180px; margin: 0 auto; padding: 0 24px 64px; }
 
-/* ── Header ─────────────────────────────── */
-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 20px 0; margin-bottom: 28px;
-  border-bottom: 1px solid var(--border);
-  /* Quebra em DUAS LINHAS quando não cabe, em vez de espremer os botões.
-     Sem isto, o flex encolhia cada botão até o texto quebrar por dentro dele —
-     o ícone ia para uma linha e o rótulo para outra, estourando a altura fixa.
-     É o que acontecia num MacBook Air 13": o cabeçalho pede ~1330px e o
-     conteúdo tem 1180. Duas linhas limpas são melhores que uma linha quebrada. */
-  flex-wrap: wrap; row-gap: 10px;
+/* ── Casca: menu lateral + tela ─────────────
+   Um corte só para toda a navegação: até 800px quem navega é a barra de baixo;
+   acima disso, o menu lateral. */
+.casca { display: flex; align-items: flex-start; }
+.conteudo { flex: 1; min-width: 0; }
+.icone { flex-shrink: 0; display: block; }
+
+.menu {
+  position: sticky; top: 0; height: 100vh; width: 244px; flex-shrink: 0;
+  display: flex; flex-direction: column;
+  background: var(--surface); border-right: 1px solid var(--border);
 }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.02em; }
-.logo-mark {
-  width: 30px; height: 30px; border-radius: 9px;
-  background: linear-gradient(135deg, var(--accent), #9d6ef4);
-  display: grid; place-items: center; color: #fff; font-size: 15px; font-weight: 800;
+.menu-topo { display: flex; align-items: center; justify-content: space-between; padding: 18px 14px 14px 20px; }
+.menu-marca {
+  display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
+  font-weight: 700; font-size: 17px; letter-spacing: -.02em;
 }
-.header-right {
-  display: flex; align-items: center; gap: 12px;
-  flex-wrap: wrap; justify-content: flex-end; row-gap: 8px;
+.menu-marca img { border-radius: 9px; }
+.menu-recolher {
+  width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer;
+  border: 0; border-radius: 9px; background: none; color: var(--muted);
 }
-.theme-toggle {
-  width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
-  background: var(--surface); cursor: pointer; font-size: 16px; color: var(--text);
-  display: grid; place-items: center; transition: transform .15s;
+.menu-recolher:hover { background: var(--surface-2); color: var(--text); }
+.menu-itens { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; }
+.menu-grupo { display: flex; flex-direction: column; gap: 2px; }
+.menu-grupo + .menu-grupo { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.menu-titulo { padding: 0 12px 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.menu-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: 10px; background: none; cursor: pointer; text-align: left; text-decoration: none;
+  color: var(--text); font: inherit; font-size: 14px; transition: background .15s, color .15s;
 }
-.theme-toggle:hover { transform: scale(1.06); }
+.menu-item .icone { color: var(--muted); }
+.menu-item:hover { background: var(--surface-2); }
+.menu-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.menu-item.active .icone { color: inherit; }
+.menu-pe { padding: 10px 12px 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+.menu-item:focus-visible, .menu-recolher:focus-visible, .menu-marca:focus-visible, .topo-botao:focus-visible,
+.ajuste:focus-visible, .mes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+html.menu-min .menu { width: 68px; }
+html.menu-min .menu-texto { display: none; }
+html.menu-min .menu-topo { flex-direction: column; gap: 10px; padding: 18px 0 8px; }
+html.menu-min .menu-recolher .icone { transform: scaleX(-1); }
+html.menu-min .menu-item { justify-content: center; padding: 0; }
+
+/* ── Topo da tela: onde estou + o que é só daqui ── */
+.topo {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 10px 16px; padding: 24px 0 20px;
+}
+.topo h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.topo-acoes { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.topo-ajustes { display: none; }
+.topo-celular { display: none; }
+
+/* ‹ Dezembro 2026 › */
+.mes {
+  display: flex; align-items: center; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); padding: 3px;
+}
+.mes button {
+  width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer;
+  border: 0; border-radius: 9px; background: none; color: var(--text);
+}
+.mes button:hover:not(:disabled) { background: var(--surface-2); }
+.mes button:disabled { opacity: .3; cursor: default; }
+.mes select {
+  appearance: none; -webkit-appearance: none; border: 0; background: none; cursor: pointer;
+  color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: center; text-align-last: center;
+  width: 150px; height: 34px; border-radius: 9px; text-overflow: ellipsis;
+}
+.mes select option { color: initial; }
+html.dark .mes select option { color: var(--text); background: var(--surface); }
+
+/* ── Janela de Ajustes ─────────────────────── */
+.ajustes { display: flex; flex-direction: column; gap: 4px; }
+.ajuste {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 8px 12px;
+  border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.ajuste:hover { background: var(--surface-2); }
+.ajuste > .icone { color: var(--muted); }
+.ajuste-texto { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ajuste-texto b { font-size: 14px; font-weight: 600; }
+.ajuste-texto small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.interruptor {
+  width: 40px; height: 24px; flex-shrink: 0; border-radius: 99px; background: var(--muted);
+  position: relative; transition: background .15s;
+}
+.interruptor::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: #fff; transition: transform .15s;
+}
+.ajuste[aria-checked=true] .interruptor { background: var(--accent); }
+.ajuste[aria-checked=true] .interruptor::after { transform: translateX(16px); }
+
+.exportar { margin-left: auto; min-height: 32px; font-size: 12.5px; }
+.review-shortcut + .exportar { margin-left: 0; }
 
 /* ── Upload zone ────────────────────────── */
 .import-hub { max-width: 700px; max-height: min(760px, calc(100vh - 40px)); }
@@ -100,7 +171,8 @@ header {
 .health-item.bad .health-icon { background: color-mix(in srgb, var(--red) 13%, var(--surface)); color: var(--red); }
 .health-item small, .health-item p { display: block; color: var(--muted); font-size: 11px; line-height: 1.35; }
 .health-item strong { display: block; margin: 2px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
-@media (max-width: 700px) { .import-guides { grid-template-columns: 1fr; } .health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .health-item:nth-child(2) { border-right: 0; } .health-item:nth-child(-n+2) { border-bottom: 1px solid var(--border); } }
+@media (max-width: 700px) { .import-guides { grid-template-columns: 1fr; } }
+@media (max-width: 1080px) { .health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .health-item:nth-child(2) { border-right: 0; } .health-item:nth-child(-n+2) { border-bottom: 1px solid var(--border); } }
 /* ── Summary cards ──────────────────────── */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 28px; }
 .card {
@@ -146,7 +218,7 @@ header {
    conteúdo". Basta um filho largo para a trilha `1fr` crescer além do
    container e levar a página junto. `min-width: 0` devolve a decisão à grade. */
 .grid > *, .left-col > *, .cards > *, .insights-row > * { min-width: 0; }
-@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 1080px) { .grid { grid-template-columns: 1fr; } }
 .panel {
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); box-shadow: var(--shadow);
@@ -380,24 +452,13 @@ tbody tr:hover { background: var(--surface-2); }
 .danger-btn:hover { border-color: var(--red); }
 
 /* ── Página Gerenciar ───────────────────── */
-.manage-layout { display: flex; gap: 16px; align-items: flex-start; }
-.manage-side {
-  /* 172px cabia "Contas a pagar" e não cabe "Facturas y servicios" — de novo a
-     largura calibrada por palavra. 200px cobre os rótulos das duas línguas com
-     folga, e o custo é 28px numa coluna lateral. */
-  width: 200px; flex-shrink: 0; position: sticky; top: 16px;
-  display: flex; flex-direction: column; gap: 2px;
-}
+.manage-layout { display: flex; gap: 16px; align-items: flex-start; padding-top: 24px; }
+.manage-side { display: none; } /* no computador, o menu lateral já traz as seções */
 .side-item {
-  display: flex; align-items: center; gap: 8px; text-align: left;
-  padding: 9px 12px; border-radius: 10px; border: 0; background: none;
-  color: var(--muted); font-size: 13.5px; font-family: inherit; cursor: pointer;
-  transition: background .15s, color .15s;
+  display: flex; align-items: center; text-align: left; font-family: inherit; cursor: pointer;
 }
-.side-item:hover { background: var(--surface-2); color: var(--text); }
-.side-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .manage-content { flex: 1; min-width: 0; }
-.side-ico { flex-shrink: 0; }
+.side-ico { flex-shrink: 0; color: var(--accent); }
 .side-label { min-width: 0; }
 .side-badge { margin-left: auto; font-size: 11.5px; flex-shrink: 0; }
 
@@ -433,10 +494,9 @@ tbody tr:hover { background: var(--surface-2); }
      Foi o defeito que sobreviveu a três rodadas de correção porque só aparece
      DENTRO de uma seção. Na tela de menu o conteúdo está com `display: none`,
      então a medição no navegador vinha limpa. */
-  .manage-layout { flex-direction: column; align-items: stretch; }
+  .manage-layout { flex-direction: column; align-items: stretch; padding-top: 0; }
   .manage-side {
-    width: 100%; position: static;
-    flex-direction: column; gap: 8px; overflow: visible;
+    display: flex; width: 100%; flex-direction: column; gap: 8px;
   }
 
   .manage-side .side-item {
@@ -445,7 +505,6 @@ tbody tr:hover { background: var(--surface-2); }
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 12px; color: var(--text);
   }
-  .side-ico { font-size: 19px; }
   /* A seta é o que diz "isto leva a algum lugar" — sem ela, uma lista de
      rótulos parece um grupo de botões que já fazem alguma coisa aqui mesmo. */
   .manage-side .side-item::after {
@@ -454,18 +513,11 @@ tbody tr:hover { background: var(--surface-2); }
   }
   .manage-side .side-item .side-badge { margin-left: 0; }
 
-  /* Na lista, nada está "ativo": a pessoa ainda não escolheu. O destaque de
-     seção corrente é conceito do desktop, onde as duas colunas convivem. */
-  .manage-layout.sem-secao .side-item.active {
-    background: var(--surface); color: var(--text); font-weight: 400;
-  }
-
   .manage-layout.sem-secao .manage-content { display: none; }
   .manage-layout.com-secao .manage-side { display: none; }
 }
 
-/* Par do .desk-only. Só existe abaixo de 800px, que é onde a coluna lateral
-   vira tela cheia e passa a fazer sentido "voltar". */
+/* Só existe até 800px, onde a lista de seções vira tela cheia e faz sentido "voltar". */
 .mob-only { display: none !important; }
 @media (max-width: 800px) { .mob-only { display: inline-flex !important; } }
 .inline-edit {
@@ -731,15 +783,10 @@ tr:hover .cell-editable { border-bottom-color: var(--border); }
 .sumbox-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
 
 /* ── Saudação ───────────────────────────── */
-.greeting {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
-}
-.greeting-hello { font-size: 21px; color: var(--muted); letter-spacing: -.02em; }
+.greeting-hello { color: var(--muted); font-weight: 400; }
 .greeting-name {
-  font-size: 21px; font-weight: 700; letter-spacing: -.02em;
-  background: none; border: 0; color: var(--text); cursor: pointer;
-  padding: 0; font-family: inherit; border-bottom: 1.5px dashed transparent;
+  font: inherit; letter-spacing: inherit;
+  background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; border-bottom: 1.5px dashed transparent;
 }
 .greeting-name:hover { border-bottom-color: var(--accent); color: var(--accent); }
 
@@ -763,10 +810,10 @@ input:focus, select.control:focus, .cat-editor input:focus,
 }
 
 /* toques de vida nos controles */
-.hbtn, .theme-toggle, .danger-btn, .pager button, .goal-form button {
+.hbtn, .danger-btn, .pager button, .goal-form button {
   transition: transform .12s ease, border-color .15s, background .15s, color .15s;
 }
-.hbtn:active, .theme-toggle:active, .danger-btn:active { transform: scale(.96); }
+.hbtn:active, .danger-btn:active { transform: scale(.96); }
 .card, .insight-card { transition: transform .15s ease, box-shadow .15s ease; }
 .insight-card:hover { transform: translateY(-1px); }
 tbody tr td { transition: background .12s; }
@@ -824,22 +871,20 @@ tbody tr td { transition: background .12s; }
   html { overflow-x: hidden; }
 }
 
-@media (max-width: 640px) {
-  .container { padding: 0 12px 104px; }
-  header { gap: 8px; padding: 12px 0; margin-bottom: 16px; }
-  .logo { font-size: 16px; flex-shrink: 0; }
-  /* no celular, os atalhos de navegação vivem na barra inferior */
-  .desk-only { display: none !important; }
-  /* `flex-wrap: nowrap` vivia aqui para manter o seletor de mês na mesma linha
-     dos botões, no painel. O efeito colateral é que, junto com
-     `theme-toggle { flex-shrink: 0 }`, nada podia ceder — a mesma armadilha que
-     fez o botão "Archivar" sair do cartão. Em Administrar, que tem quatro
-     botões e nenhum seletor, isso é risco puro sem benefício.
-     Com `wrap`, o seletor continua crescendo na linha (`flex: 1`) quando cabe,
-     e o que não couber desce em vez de transbordar. */
-  .header-right { flex-wrap: wrap; min-width: 0; }
-  .header-right .control { flex: 1; min-width: 0; }
-  .header-right .theme-toggle { flex-shrink: 0; }
+@media (max-width: 800px) {
+  .menu { display: none; }
+  .conteudo { padding-bottom: 84px; } /* a barra de baixo é fixa */
+  .container { padding-bottom: 20px; }
+  .topo { padding: 14px 0; }
+  .topo h1 { font-size: 19px; }
+  .topo-celular { display: flex; }
+  .topo-ajustes { display: flex; gap: 6px; }
+  .topo-botao {
+    width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text);
+  }
+  .topo-botao .menu-texto { display: none; }
+  .topo-botao[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
 
   .bottom-nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
@@ -852,11 +897,18 @@ tbody tr td { transition: background .12s; }
     color: var(--muted); font-size: 10.5px; font-weight: 600;
     padding: 5px 0 3px; border-radius: 12px;
   }
-  .bottom-nav a .bn-ico { display: block; font-size: 20px; line-height: 1.25; }
+  .bottom-nav a .bn-ico { display: grid; place-items: center; height: 26px; }
   .bottom-nav a.active { color: var(--accent); background: var(--accent-soft); }
+}
 
-  .greeting-hello, .greeting-name { font-size: 18px; }
+/* Com o mês e os dois botões, o nome cede uma linha inteira. */
+@media (max-width: 520px) {
+  .topo:has(.mes) h1 { flex: 1 0 100%; }
+  .topo:has(.mes) .topo-acoes { flex: 1; justify-content: space-between; }
+}
 
+@media (max-width: 640px) {
+  .container { padding-left: 12px; padding-right: 12px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
   .card { padding: 13px; }
   .card-value { font-size: 18px; }
@@ -896,6 +948,9 @@ tbody tr td { transition: background .12s; }
   /* Colunas mais estreitas: o que empurra a tabela para além da tela é a soma
      dos mínimos das cinco colunas, e o padding entra nessa conta cinco vezes. */
   thead th, tbody td { padding: 10px 8px; }
+  /* Tabelas do relatório: quatro colunas precisam caber sem rolar de lado. */
+  .panel-body > table th, .panel-body > table td { padding: 9px 4px; font-size: 12px; letter-spacing: 0; }
+  .panel-body > table td { overflow-wrap: anywhere; }
   .modal { max-width: 100%; max-height: 88vh; }
   .modal-overlay { padding: 10px; align-items: flex-end; }
 
@@ -932,6 +987,7 @@ tbody tr td { transition: background .12s; }
     --green: #15803d; --red: #b91c1c; --accent: #4338ca; --amber: #b45309;
   }
   body { background: #fff; }
+  .casca { display: block; }
   .container { max-width: 100% !important; padding: 0 !important; }
   .panel, .card { break-inside: avoid; box-shadow: none; }
 }
@@ -1099,59 +1155,6 @@ html.privacy .list-row .sub {
 @media (max-width: 640px) {
   .split-parte { flex-wrap: wrap; }
   .split-parte .control:first-child { width: 100%; }
-}
-
-/* ── Notebook 13" (MacBook Air/Pro) ──────────────────────────
-   O cabeçalho tem logo + 7 atalhos + seletor de período + 3 botões de ícone.
-   Em largura de desktop grande sobra espaço; num Air 13" (≈1470px de área útil,
-   1180 de conteúdo) faltavam ~150px, e o resultado era o texto quebrando dentro
-   de cada botão.
-
-   Aqui o cabeçalho é compactado o suficiente para caber em UMA linha. Se ainda
-   não couber — fonte maior do sistema, zoom do navegador, idioma com palavras
-   mais longas —, `header { flex-wrap: wrap }` garante que ele quebre em duas
-   linhas inteiras em vez de espremer. Nunca fica cortado. */
-@media (min-width: 641px) and (max-width: 1400px) {
-  .container { max-width: 100%; padding-left: 20px; padding-right: 20px; }
-  header { gap: 8px; }
-  .header-right { gap: 8px; }
-  .hbtn { padding: 0 9px; font-size: 12.5px; gap: 5px; }
-  .logo { font-size: 16px; }
-  /* o seletor de período é o item mais largo do cabeçalho depois dos atalhos */
-  header .control { max-width: 168px; font-size: 12.5px; }
-}
-
-/* Os 7 atalhos do painel viram SÓ ÍCONE no desktop.
-   ─────────────────────────────────────────────────────────────────────────
-   Por que não é um breakpoint. A largura útil do cabeçalho não depende do
-   tamanho da tela: `.container` trava em 1180px, então sobram ~1132px numa
-   tela de 13" e os mesmos ~1132px num monitor de 27". Ajustar por @media
-   nunca ia resolver — num MacBook Air (1470px de viewport) nenhum breakpoint
-   abaixo de 1400 chega a disparar, e o cabeçalho estourava do mesmo jeito.
-
-   Por que não é questão de apertar mais. Com rótulo, os 7 botões + seletor de
-   período + 🌐 + 👁 + ◐ + logo pedem ~1136px em português: cabe por 4px. Em
-   espanhol os mesmos rótulos ocupam 13% a mais e não cabe. Ou seja, a versão
-   em português nunca esteve "certa" — estava passando raspando, e bastava
-   trocar de idioma para o problema aparecer. Qualquer ajuste de padding só
-   move a margem; o idioma seguinte a consome de novo.
-
-   O que fica constante é o ÍCONE. Sete emojis ocupam o mesmo em qualquer
-   língua, e o nome não se perde: cada botão tem `title` (balão ao passar o
-   mouse) e `aria-label` (leitor de tela). No celular quem navega é a
-   BottomNav, que tem rótulo e não sofre desta restrição.
-
-   Vale só para `.header-right` — os botões "voltar" das subpáginas moram no
-   `.logo`, estão sozinhos e mantêm o texto, que ali é o que orienta. */
-@media (min-width: 641px) {
-  .header-right .hbtn-label { display: none; }
-  /* Sem rótulo sobra espaço, e o ícone pode ficar do tamanho que precisa para
-     ser reconhecido de relance — que é o que substitui a palavra aqui. */
-  .header-right .hbtn {
-    padding: 0 12px; gap: 0;
-    font-size: 18px; line-height: 1;
-    min-height: 38px;
-  }
 }
 
 /* Telas largas: aproveita mais espaço do que os 1180px originais. Numa tabela

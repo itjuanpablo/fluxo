@@ -25,14 +25,6 @@ const TEXTO = {
     details: 'Detalhes técnicos',
     lang: 'pt-BR',
   },
-  'es-AR': {
-    title: 'La aplicación no pudo cargar',
-    safe: 'Tus datos están guardados.',
-    text: 'El error pasó antes de que la pantalla se armara. Tus datos siguen en tu computadora, intactos — la base solo cambia cuando importás o editás algo.',
-    reload: 'Recargar',
-    details: 'Detalles técnicos',
-    lang: 'es-AR',
-  },
   'es-ES': {
     title: 'La aplicación no se ha podido cargar',
     safe: 'Tus datos están guardados.',

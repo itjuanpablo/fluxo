@@ -95,7 +95,7 @@ lib/parsers/        mercadopago.js (PDF), ofx.js, csv.js, labels.js
 lib/banks/          perfis de banco por país (detecção e mapeamento de colunas)
 lib/categorizer.js  dicionário de categorias (BR e AR) + regras aprendidas
 lib/categories.js   chaves estáveis de categoria (independentes de idioma)
-lib/i18n/           dicionários pt-BR e es-AR + t()
+lib/i18n/           dicionários pt-BR e es-ES + t()
 lib/config.js       resolve idioma e moeda ativos (banco → .env → padrão)
 lib/locale-state.js estado do locale no servidor (sem ciclo de import)
 lib/parsers/encoding.js  detecta UTF-8, UTF-16 e Windows-1252 (e mojibake)
@@ -122,8 +122,8 @@ via `FLUXO_DATA_DIR` e conferem no fim que o original não mudou.
 
 ## Idioma e moeda
 
-O Fluxo fala **português (pt-BR)**, **e espanhol (es-ES)**. Troque pelo botão 🌐
-no cabeçalho. A escolha fica salva no seu banco e vale na hora, sem editar
+O Fluxo fala **português (pt-BR)**, **e espanhol (es-ES)**. Troque em
+**Ajustes › Idioma e moeda**. A escolha fica salva no seu banco e vale na hora, sem editar
 arquivo nem reiniciar o servidor.
 
 Muda de uma vez: textos da interface, formato de número e data, nomes das
@@ -140,7 +140,7 @@ Para semear a primeira execução (útil ao instalar para outra pessoa):
 
 ```bash
 # .env.local — só o valor INICIAL; a partir da primeira troca na tela, o banco manda
-NEXT_PUBLIC_FLUXO_LOCALE=es-AR
+NEXT_PUBLIC_FLUXO_LOCALE=es-ES
 ```
 
 Verificação: `node scripts/testes/verificar-i18n.mjs` confere que nenhuma frase ficou

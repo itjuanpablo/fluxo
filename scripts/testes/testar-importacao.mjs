@@ -92,10 +92,11 @@ eq('o contador toReview do retorno confere', r1.toReview, 1);
 // ─────────────────────────────────────────────────────────────────────────────
 sec('Dicionário segue o idioma ESCOLHIDO NA TELA (regressão do dicionário congelado)');
 
-// O locale vem do BANCO, não do .env: é o caminho de quem clica no seletor 🌐.
+// O locale vem do BANCO, não do .env: é o caminho de quem clica em Ajustes.
 // Como os módulos já foram avaliados acima em pt-BR, é aqui que o defeito nº 2
-// aparecia — o dicionário brasileiro continuava ativo numa instância argentina.
-setSetting(db, 'locale', 'es-AR');
+// aparecia — o dicionário brasileiro continuava ativo numa instância em espanhol.
+setSetting(db, 'locale', 'es-ES');
+setSetting(db, 'currency', 'ARS'); // espanhol com pesos: comércios da Argentina
 
 const CSV_AR = [
   'fecha;descripcion;importe',

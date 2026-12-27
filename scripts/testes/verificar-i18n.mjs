@@ -10,9 +10,8 @@
 //   1. toda chave usada no código existe em todos os dicionários
 //   2. os dicionários têm exatamente o mesmo conjunto de chaves
 //   3. as 12 categorias canônicas têm nome em todos os locales
-//   4. nenhuma tradução es-AR ficou idêntica ao português (cópia esquecida)
-//   5. imperativo em espanhol no voseo (não "arrastra"/"elige"/"guarda")
-//   6. nenhum voseo nem palavra argentina no es-ES, que herda frases do es-AR
+//   4. nenhuma tradução ficou idêntica ao português (cópia esquecida)
+//   5. nenhum voseo nem palavra da Argentina no es-ES
 //
 // Exit 1 se algo falhar.
 
@@ -22,7 +21,7 @@ import path from 'path';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const rel = (p) => path.relative(ROOT, p);
 
-const LOCALES = ['pt-BR', 'es-AR', 'es-ES'];
+const LOCALES = ['pt-BR', 'es-ES'];
 const dicts = {};
 for (const loc of LOCALES) {
   dicts[loc] = (await import(path.join(ROOT, 'lib/i18n', `${loc}.js`))).default;
@@ -81,8 +80,8 @@ for (const b of outros) {
 // Os {marcadores} também: um "{n}" esquecido some com o número na tela.
 const marcadores = (s) => [...new Set(String(s).match(/\{\w+\}/g) || [])].sort().join(' ');
 for (const [k, v] of Object.entries(dicts['es-ES'])) {
-  if (marcadores(v) !== marcadores(dicts['es-AR'][k])) {
-    falhas.push(`'${k}' em es-ES não tem os mesmos {marcadores} de es-AR`);
+  if (marcadores(v) !== marcadores(dicts['pt-BR'][k])) {
+    falhas.push(`'${k}' em es-ES não tem os mesmos {marcadores} de pt-BR`);
   }
 }
 
@@ -101,36 +100,15 @@ const IGUAL_OK = new Set([
 const iguaisEsperados = /^(cat\.|month\.|bank\.)/;
 for (const [k, v] of Object.entries(dicts['pt-BR'])) {
   if (IGUAL_OK.has(k) || iguaisEsperados.test(k)) continue;
-  if (typeof v === 'string' && dicts['es-AR'][k] === v && v.length > 3) {
+  if (typeof v === 'string' && dicts['es-ES'][k] === v && v.length > 3) {
     avisos.push(`'${k}' idêntica nos dois idiomas: ${JSON.stringify(v.slice(0, 50))}`);
   }
 }
 
-// Voseo: o imperativo argentino é "arrastrá", não "arrastra".
-//
-// A fronteira é `(?<![\p{L}])…(?![\p{L}])` e não `\b`: o `\b` do JS é ASCII, então
-// "poné" casaria com `\bpon\b` (o "é" conta como fronteira) e o verificador
-// acusaria de tuteo exatamente a forma correta de voseo. Também evita pegar
-// "editar" dentro de `\bedita`.
-//
-// Fica de fora o indicativo, que é legítimo: "Deshacer borra solo…" descreve o
-// que o botão faz, não manda ninguém fazer nada. Por isso a lista traz apenas
-// verbos cujo imperativo de tuteo difere do voseo, e o resultado é AVISO — quem
-// lê decide.
-const TUTEO = new RegExp(
-  '(?<![\\p{L}])(arrastra|elige|guarda|corrige|revisa|agrega|ingresa|escribe|' +
-  'selecciona|confirma|carga|edita|desliza|presiona|marca|ordena)(?![\\p{L}])',
-  'iu');
-for (const [k, v] of Object.entries(dicts['es-AR'])) {
-  if (typeof v === 'string' && TUTEO.test(v)) {
-    avisos.push(`'${k}' parece tuteo (esperado voseo): ${JSON.stringify(v.slice(0, 60))}`);
-  }
-}
-
-// es-ES herda de es-AR o que é comum aos dois. Aqui é FALHA, não aviso: a frase
-// argentina que escapa aparece na tela de quem está na Espanha.
+// O es-ES nasceu do espanhol da Argentina. Palavra ou voseo de lá é FALHA, não
+// aviso: apareceria na tela de quem está na Espanha.
 const ACENTO_OK = new Set(['está', 'aquí', 'ahí', 'así', 'qué', 'más', 'además', 'demás',
-  'después', 'atrás', 'través', 'estás', 'interés', 'creará', 'pedirá', 'ignorará', 'esté', 'sí']);
+  'después', 'atrás', 'través', 'estás', 'interés', 'portugués', 'creará', 'pedirá', 'ignorará', 'esté', 'sí']);
 const ARGENTINO = new RegExp('(?<!\\p{L})(vos|sos|acá|computadoras?|egresos?|resumen|resúmenes|respaldos?|' +
   'promedios?|plata|cuotas?(?! de autónomos)|expensas|monotributo|salteados?|períodos?|pendrives?|impagas?|' +
   'centavos|cotización|caja de ahorro|cargad[oa]s?|agregar|prende[rd]?|celular|presets?|rollover)(?!\\p{L})', 'iu');
@@ -148,8 +126,6 @@ LOCALES.forEach(l => console.log(`dicionário ${l}: ${Object.keys(dicts[l]).leng
 if (avisos.length) {
   console.log(`\navisos (${avisos.length}) — não falham o build, revise com olho humano:`);
   console.log('  · "idêntica nos dois idiomas" costuma ser cognato legítimo (Total, Saldo).');
-  console.log('  · "parece tuteo" pega também o INDICATIVO, que é correto:');
-  console.log('    "shift+clic selecciona un rango" descreve, não manda — está certo.');
   avisos.forEach(m => console.log('  ~', m));
 }
 if (falhas.length) {

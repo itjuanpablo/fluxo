@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { t, tn, makeCatLabeler } from '@/lib/i18n';
-import AcoesCabecalho from '@/components/AcoesCabecalho';
+import Cabecalho from '@/components/Cabecalho';
 import { CAT } from '@/lib/categories';
 import { apenasRaizes } from '@/lib/arvore-categorias';
 import { fmtMoney, fmtDate, fmtDayMonth, fmtMonthLong, fmtMonthShort } from '@/lib/format';
@@ -331,12 +331,6 @@ export default function Cartoes() {
 
 function Header() {
   return (
-    <header>
-      <div className="logo" style={{ gap: 14 }}>
-        <a href="/" className="hbtn desk-only" title={t('nav.dashboard')} aria-label={t('nav.dashboard')} style={{ textDecoration: 'none' }}>←<span className="hbtn-label">{t('nav.dashboard')}</span></a>
-        <span><img src="/icon.svg" alt="" width={26} height={26} style={{ borderRadius: 8, verticalAlign: 'middle', marginRight: 8 }} />{t('cards.title')}</span>
-      </div>
-      <AcoesCabecalho />
-    </header>
+    <Cabecalho titulo={t('nav.cards')} />
   );
 }

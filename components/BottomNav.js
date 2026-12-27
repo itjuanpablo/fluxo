@@ -1,25 +1,20 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import Icone from './Icone';
+import { BARRA_CELULAR } from '@/lib/navegacao';
 import { t } from '@/lib/i18n';
 
 // Navegação inferior fixa — só aparece no celular (CSS).
-const ITEMS = [
-  ['/', '🏠', 'nav.home'],
-  ['/cartoes', '💳', 'nav.cards'],
-  ['/evolucao', '📈', 'nav.evolution'],
-  ['/evoluir', '🌱', 'nav.evolve'],
-  ['/gerenciar', '⚙️', 'nav.manage'],
-];
-
 export default function BottomNav() {
   const path = usePathname();
   return (
-    <nav className="bottom-nav no-print">
-      {ITEMS.map(([href, ico, key]) => (
-        <a key={href} href={href} className={path === href ? 'active' : ''}>
-          <span className="bn-ico">{ico}</span>
-          {t(key)}
+    <nav className="bottom-nav no-print" aria-label={t('nav.main')}>
+      {BARRA_CELULAR.map(([href, icone, texto]) => (
+        <a key={href} href={href} className={path === href ? 'active' : ''}
+          aria-current={path === href ? 'page' : undefined}>
+          <span className="bn-ico"><Icone nome={icone} tamanho={22} /></span>
+          {t(texto)}
         </a>
       ))}
     </nav>

@@ -99,10 +99,10 @@ As novidades de cada versão estão na [página de versões](https://github.com/
 **O Fluxo acessa a minha conta no banco?** Não. Ele só lê os arquivos que você importa e
 nunca pede a senha do banco.
 
-**Posso mudar o idioma e a moeda?** Sim, no botão 🌐: português ou espanhol, e a moeda
-separada do idioma. Trocar a moeda muda só o símbolo, sem converter os valores.
+**Posso mudar o idioma e a moeda?** Sim, em **Ajustes**, no pé do menu: português ou
+espanhol, e a moeda separada do idioma. Trocar a moeda muda só o símbolo, sem converter os valores.
 
-**Dá para proteger com senha?** Sim, com um PIN, no botão 🔒 em **Gerenciar**. Ele bloqueia
+**Dá para proteger com senha?** Sim, com um PIN, em **Ajustes**. Ele bloqueia
 a tela do Fluxo, mas não criptografa os dados no Mac.
 
 **Como faço para ele abrir junto com o Mac?** Em **Ajustes do Sistema › Geral › Itens de

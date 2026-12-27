@@ -60,7 +60,10 @@ chmod 755 "$REC/node"
 
 echo "→ Compilando o app…"
 # Só o que o git conhece: data/, .env.local e extratos soltos ficam de fora.
-git ls-files -co --exclude-standard -z | tar cf - --null -T - | tar xf - -C "$TRAB/src"
+# O `if` pula arquivo apagado e ainda não commitado, que o git segue listando.
+git ls-files -co --exclude-standard -z \
+  | while IFS= read -r -d '' f; do if [ -e "$f" ]; then printf '%s\0' "$f"; fi; done \
+  | tar cf - --null -T - | tar xf - -C "$TRAB/src"
 (
   cd "$TRAB/src"
   npm ci --no-audit --no-fund --silent

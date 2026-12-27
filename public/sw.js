@@ -20,14 +20,16 @@
 // PUT, PATCH e DELETE simplesmente falham offline, e a tela avisa.
 //
 // Estratégias:
-//   · navegação e recursos estáticos → cache primeiro, rede atualiza depois
-//     (stale-while-revalidate): abre instantâneo e se atualiza sozinho.
+//   · navegação (a página em si)    → rede primeiro. Com cache primeiro, cada
+//     tela abria uma vez na versão ANTIGA depois de atualizar o Fluxo.
+//   · recursos estáticos             → cache primeiro, rede atualiza depois.
+//     Os do Next têm hash no nome: versão nova, arquivo novo.
 //   · GET de /api/*                  → rede primeiro, cache como rede de
 //     segurança: dado financeiro tem de ser o mais novo possível; o cache só
 //     entra quando não há alternativa.
 //   · escrita em /api/*              → só rede. Falhou, falhou.
 
-const VERSION = 'fluxo-v1';
+const VERSION = 'fluxo-v2';
 const CASCA = `${VERSION}-casca`;
 const DADOS = `${VERSION}-dados`;
 
@@ -47,13 +49,18 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((ks) => Promise.all(
-        ks.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k)),
-      ))
-      .then(() => self.clients.claim()),
-  );
+  e.waitUntil((async () => {
+    const antigos = (await caches.keys()).filter((k) => !k.startsWith(VERSION));
+    await Promise.all(antigos.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    // Trocou de versão: a tela aberta veio do cache antigo. Recarrega uma vez.
+    // Sem `await`: a página nova só é servida DEPOIS que este evento termina;
+    // esperar por ela aqui trava os dois e a tela fica em branco.
+    if (antigos.length) {
+      const abas = await self.clients.matchAll({ type: 'window' });
+      abas.forEach((a) => { a.navigate(a.url).catch(() => {}); });
+    }
+  })());
 });
 
 self.addEventListener('fetch', (e) => {
@@ -106,7 +113,24 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // ── navegação e estáticos: cache primeiro, rede atualiza por trás ─────────
+  // ── navegação: rede primeiro ──────────────────────────────────────────────
+  if (request.mode === 'navigate') {
+    e.respondWith((async () => {
+      const guardada = (await caches.match(request)) || (await caches.match('/'));
+      const rede = fetch(request).then(async (res) => {
+        if (res.ok) (await caches.open(CASCA)).put(request, res.clone());
+        return res;
+      }).catch(() => null);
+      // Com o Mac desligado, a conexão pode ficar pendurada em vez de falhar:
+      // três segundos e entra a página guardada, se houver.
+      const espera = guardada && new Promise((ok) => { setTimeout(ok, 3000, null); });
+      return (await (espera ? Promise.race([rede, espera]) : rede))
+        || guardada || new Response('', { status: 504 });
+    })());
+    return;
+  }
+
+  // ── estáticos: cache primeiro, rede atualiza por trás ─────────────────────
   e.respondWith((async () => {
     const cached = await caches.match(request);
     const rede = fetch(request).then(async (res) => {
@@ -117,13 +141,6 @@ self.addEventListener('fetch', (e) => {
     if (cached) return cached;
     const res = await rede;
     if (res) return res;
-
-    // Navegação sem cache e sem rede: devolve a raiz, que costuma estar em
-    // cache. Sem isto, o iPhone mostra a página de dinossauro dentro do app.
-    if (request.mode === 'navigate') {
-      const raiz = await caches.match('/');
-      if (raiz) return raiz;
-    }
     return new Response('', { status: 504 });
   })());
 });

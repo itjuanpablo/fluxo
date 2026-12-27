@@ -99,11 +99,11 @@ Las novedades de cada versión están en la
 **¿Fluxo entra en mi cuenta del banco?** No. Solo lee los archivos que importas y nunca pide
 la contraseña del banco.
 
-**¿Puedo cambiar el idioma y la moneda?** Sí, con el botón 🌐: portugués o español, y la
-moneda aparte del idioma, también en euros. Cambiar la moneda solo cambia el símbolo, sin
+**¿Puedo cambiar el idioma y la moneda?** Sí, en **Ajustes**, al pie del menú: portugués o
+español, y la moneda aparte del idioma, también en euros. Cambiar la moneda solo cambia el símbolo, sin
 convertir los importes.
 
-**¿Se puede proteger con contraseña?** Sí, con un PIN, en el botón 🔒 de **Administrar**.
+**¿Se puede proteger con contraseña?** Sí, con un PIN, en **Ajustes**.
 Bloquea la pantalla de Fluxo, pero no cifra los datos en el Mac.
 
 **¿Cómo hago para que se abra al encender el Mac?** En **Ajustes del Sistema › General ›

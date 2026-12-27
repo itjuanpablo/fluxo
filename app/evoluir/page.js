@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { t } from '@/lib/i18n';
-import AcoesCabecalho from '@/components/AcoesCabecalho';
+import Cabecalho from '@/components/Cabecalho';
 import { fmtMoney, parseAmountToCents } from '@/lib/format';
 
 // valor digitado → centavos, sempre positivo (é aporte, não lançamento)
@@ -43,13 +43,7 @@ export default function Evoluir() {
 
   return (
     <div className="container">
-      <header>
-        <div className="logo" style={{ gap: 14 }}>
-          <a href="/" className="hbtn desk-only" title={t('nav.dashboard')} aria-label={t('nav.dashboard')} style={{ textDecoration: 'none' }}>←<span className="hbtn-label">{t('nav.dashboard')}</span></a>
-          <span><img src="/icon.svg" alt="" width={26} height={26} style={{ borderRadius: 8, verticalAlign: 'middle', marginRight: 8 }} />{t('nav.evolve')}</span>
-        </div>
-        <AcoesCabecalho />
-      </header>
+      <Cabecalho titulo={t('nav.evolve')} />
 
       <div className="panel" style={{ marginBottom: 16 }}>
         <div className="panel-head"><h2>{t('evolve.calcTitle')}</h2></div>

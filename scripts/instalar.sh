@@ -58,17 +58,14 @@ if [ ! -f .env.local ]; then
   echo "Idioma (dá para trocar a qualquer momento na tela, no botão 🌐):"
   echo "  1) Detectar pelo navegador   — recomendado"
   echo "  2) Sempre português (Brasil)"
-  echo "  3) Siempre español (Argentina)"
-  echo "  4) Siempre español (España)"
+  echo "  3) Siempre español"
   printf "Escolha [1]: "
   read -r ESCOLHA || ESCOLHA=1
   case "${ESCOLHA:-1}" in
     2) printf 'NEXT_PUBLIC_FLUXO_LOCALE=pt-BR\n' > .env.local
        echo "✓ idioma fixado em português" ;;
-    3) printf 'NEXT_PUBLIC_FLUXO_LOCALE=es-AR\n' > .env.local
+    3) printf 'NEXT_PUBLIC_FLUXO_LOCALE=es-ES\n' > .env.local
        echo "✓ idioma fixado em espanhol" ;;
-    4) printf 'NEXT_PUBLIC_FLUXO_LOCALE=es-ES\n' > .env.local
-       echo "✓ idioma fixado em espanhol da Espanha" ;;
     *) echo "✓ o app vai abrir no idioma do navegador" ;;
   esac
 fi

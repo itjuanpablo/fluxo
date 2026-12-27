@@ -8,7 +8,8 @@ import FechamentoMensal from '@/components/FechamentoMensal';
 import CentralImportacao from '@/components/CentralImportacao';
 import SaudeFinanceira from '@/components/SaudeFinanceira';
 import EstadoVazio from '@/components/EstadoVazio';
-import AcoesCabecalho from '@/components/AcoesCabecalho';
+import Cabecalho from '@/components/Cabecalho';
+import Icone from '@/components/Icone';
 import LancamentoRapido from '@/components/LancamentoRapido';
 import { t, tn, makeCatLabeler } from '@/lib/i18n';
 import { CAT, NON_BUDGET_CATEGORIES } from '@/lib/categories';
@@ -38,7 +39,6 @@ export default function Dashboard() {
   const [goals, setGoals] = useState([]);
   const [cards, setCards] = useState([]);
   const [rules, setRules] = useState([]);
-  const [batches, setBatches] = useState([]);
   const [dismissed, setDismissed] = useState(null); // null até hidratar
   const [showReview, setShowReview] = useState(false);
   const [showMonthlyReview, setShowMonthlyReview] = useState(false);
@@ -47,7 +47,6 @@ export default function Dashboard() {
   const [quickAdd, setQuickAdd] = useState(null); // 'despesa' | 'receita' | 'frase' | null
   const [userName, setUserName] = useState('');
   const [billOccurrences, setBillOccurrences] = useState([]);
-  const [modal, setModal] = useState(null); // 'rules' | 'batches' | null
   const [month, setMonth] = useState('');
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('');
@@ -71,9 +70,9 @@ export default function Dashboard() {
   };
 
   async function load(selectLatestMonth = false) {
-    const [tRes, gRes, rRes, bRes, cRes, biRes, catRes] = await Promise.all([
+    const [tRes, gRes, rRes, cRes, biRes, catRes] = await Promise.all([
       fetch('/api/transactions'), fetch('/api/goals'),
-      fetch('/api/rules'), fetch('/api/batches'), fetch('/api/cards'),
+      fetch('/api/rules'), fetch('/api/cards'),
       fetch('/api/bills'), fetch('/api/categories'),
     ]);
     const bills = await biRes.json();
@@ -91,7 +90,6 @@ export default function Dashboard() {
     setCatList((await catRes.json()).categories || []);
     setGoals((await gRes.json()).goals);
     setRules((await rRes.json()).rules);
-    setBatches((await bRes.json()).batches);
     setCards((await cRes.json()).cards);
     if (selectLatestMonth && tx.transactions.length) {
       setMonth(m => m || tx.transactions[0].date.slice(0, 7));
@@ -197,32 +195,6 @@ export default function Dashboard() {
     }
   }
 
-  async function undoBatch(b) {
-    // Desfazer é DELETE físico: leva embora também as transações que a pessoa
-    // corrigiu à mão, e correção manual não volta do arquivo original. Por isso
-    // a contagem aparece ANTES, no confirm — depois do clique não há como avisar.
-    const edited = (txs || []).filter(tx =>
-      tx.batch_id === b.id &&
-      (tx.original_date != null || tx.original_description != null ||
-       tx.original_amount_cents != null)).length;
-    const aviso = edited > 0 ? `\n\n${tn(edited, 'import.undoManual')}` : '';
-    if (!confirm(t('import.undoConfirm', { file: b.file_name, n: b.inserted }) + aviso)) return;
-    const res = await fetch('/api/batches', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: b.id }),
-    });
-    const data = await res.json();
-    toast(data.error || t('import.undone', { n: data.removed }), data.error ? '⚠️' : '↩️', !!data.error);
-    // O servidor conta de novo (a tela pode estar com dado velho) e diz onde
-    // ficou o backup — é por ali que a pessoa recupera o que acabou de apagar.
-    if (!data.error && data.manuallyEdited > 0) {
-      toast(tn(data.manuallyEdited, 'import.undoManual'), '⚠️', true);
-    }
-    if (!data.error && data.backup) toast(t('import.undoBackup', { file: data.backup }), '💾');
-    await load();
-  }
-
   // ── Recategorização (+ regra automática) ──────────────
   async function changeCategory(tx, category) {
     const fromReview = tx.category === CAT.TO_REVIEW;
@@ -237,25 +209,6 @@ export default function Dashboard() {
       toast(t('dash.ruleCreated', { pattern: pattern.slice(0, 40), cat: labelOf(category) }) +
         (data.ruleApplied > 1 ? ` ${t('dash.ruleApplied', { n: data.ruleApplied })}` : ''), '🧠');
     }
-    await load();
-  }
-
-  async function editRule(rule, category) {
-    await fetch('/api/rules', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pattern: rule.pattern, category }),
-    });
-    await load();
-  }
-
-  async function deleteRule(rule) {
-    await fetch('/api/rules', {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: rule.id }),
-    });
-    toast(t('manage.ruleRemoved', { pattern: rule.pattern.slice(0, 40) }), '🗑');
     await load();
   }
 
@@ -293,6 +246,12 @@ export default function Dashboard() {
   }, [txs]);
 
   const effMonth = month || months[0] || '';
+
+  // `months` vai do mais novo ao mais antigo: +1 é o mês anterior.
+  const irParaMes = (passo) => {
+    const alvo = months[months.indexOf(month) + passo];
+    if (alvo) { setMonth(alvo); setActiveCat(null); }
+  };
 
   const monthTxs = useMemo(() => {
     if (!txs) return [];
@@ -508,32 +467,25 @@ export default function Dashboard() {
 
   return (
     <div className="container">
-      <header>
-        <div className="logo"><img src="/icon.svg" alt="" width={30} height={30} style={{ borderRadius: 9 }} />{t('app.name')}</div>
-        <AcoesCabecalho>
-          <button className="hbtn desk-only" onClick={() => exportCsv(rows)} title={t('export.title')} aria-label={t('export.title')}>⬇<span className="hbtn-label">CSV</span></button>
-          <button className="hbtn desk-only" onClick={() => setModal('rules')} title={t('manage.tab.rules')} aria-label={t('manage.tab.rules')}>🧠<span className="hbtn-label">{t('manage.tab.rules')}{rules.length ? ` (${rules.length})` : ''}</span></button>
-          <button className="hbtn desk-only" onClick={() => setModal('batches')} title={t('import.batches')} aria-label={t('import.batches')}>🗂<span className="hbtn-label">{t('import.batches')}</span></button>
-          <a className="hbtn desk-only" href="/cartoes" title={t('nav.cards')} aria-label={t('nav.cards')} style={{ textDecoration: 'none' }}>💳<span className="hbtn-label">{t('nav.cards')}</span></a>
-          <a className="hbtn desk-only" href="/evolucao" title={t('nav.evolution')} aria-label={t('nav.evolution')} style={{ textDecoration: 'none' }}>📈<span className="hbtn-label">{t('nav.evolution')}</span></a>
-          <a className="hbtn desk-only" href="/evoluir" title={t('nav.evolve')} aria-label={t('nav.evolve')} style={{ textDecoration: 'none' }}>🌱<span className="hbtn-label">{t('nav.evolve')}</span></a>
-          <a className="hbtn desk-only" href="/gerenciar" title={t('nav.manage')} aria-label={t('nav.manage')} style={{ textDecoration: 'none' }}>⚙<span className="hbtn-label">{t('nav.manage')}</span></a>
-          <select className="control" value={month} onChange={e => { setMonth(e.target.value); setActiveCat(null); }}>
+      <Cabecalho titulo={<>
+        <span className="greeting-hello">{saudacao()},</span>{' '}
+        <button className="greeting-name" onClick={editName} title={t('dash.editNameTitle')}>
+          {userName || t('dash.setName')}
+        </button>
+      </>}>
+        <div className="mes">
+          <button onClick={() => irParaMes(1)} disabled={!month || month === months[months.length - 1]}
+            title={t('dash.prevMonth')} aria-label={t('dash.prevMonth')}><Icone nome="esquerda" tamanho={18} /></button>
+          <select value={month} aria-label={t('report.period')}
+            onChange={e => { setMonth(e.target.value); setActiveCat(null); }}>
             <option value="">{t('filter.allPeriod')}</option>
             {months.map(m => <option key={m} value={m}>{fmtMonthLong(m)}</option>)}
           </select>
-        </AcoesCabecalho>
-      </header>
-
-      <div className="greeting">
-        <div>
-          <span className="greeting-hello">{saudacao()},</span>{' '}
-          <button className="greeting-name" onClick={editName}
-            title={t('dash.editNameTitle')}>
-            {userName || t('dash.setName')}
-          </button>
+          <button onClick={() => irParaMes(-1)} disabled={!month || month === months[0]}
+            title={t('dash.nextMonth')} aria-label={t('dash.nextMonth')}><Icone nome="direita" tamanho={18} /></button>
         </div>
-      </div>
+      </Cabecalho>
+
 
       <ResumoPainel summary={summary} outrasMoedas={outrasMoedas} future={future}
         reviewCount={reviewCount} upcomingBills={upcomingBills}
@@ -784,6 +736,8 @@ export default function Dashboard() {
                 ⚠ {t('dash.toReviewBtn', { n: reviewCount })}
               </button>
             )}
+            <button className="hbtn exportar" title={t('export.title')} onClick={() => exportCsv(rows)}>
+              <Icone nome="importar" tamanho={16} /> {t('export.button')}</button>
           </div>
           <div className="filters">
             <div className="search">🔍<input placeholder={t('filter.searchDesc')} value={search} onChange={e => setSearch(e.target.value)} /></div>
@@ -877,47 +831,6 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-
-      {modal && (
-        <div className="modal-overlay" onClick={e => e.target === e.currentTarget && setModal(null)}>
-          <div className="modal">
-            <div className="modal-head">
-              <div>
-                <h3>{modal === 'rules' ? t('manage.rulesTitle') : t('import.batches')}</h3>
-                <p>{modal === 'rules' ? t('manage.rulesHelp') : t('import.batchesHelp')}</p>
-              </div>
-              <button className="modal-close" onClick={() => setModal(null)}>✕</button>
-            </div>
-            <div className="modal-body">
-              {modal === 'rules' && (rules.length === 0
-                ? <EstadoVazio inline icone="🧠" titulo={t('empty.rulesTitle')} texto={t('empty.rulesText')} />
-                : rules.map(r => (
-                  <div className="list-row" key={r.id}>
-                    <div className="grow">
-                      <div style={{ fontWeight: 500 }}>"{r.pattern}"</div>
-                      <div className="sub">{t('manage.ruleSub')}</div>
-                    </div>
-                    <select className="control" value={r.category} onChange={e => editRule(r, e.target.value)}>
-                      {Object.keys(categories).map(c => <option key={c} value={c}>{labelOf(c)}</option>)}
-                    </select>
-                    <button className="danger-btn" onClick={() => deleteRule(r)}>{t('common.delete')}</button>
-                  </div>
-                )))}
-              {modal === 'batches' && (batches.length === 0
-                ? <EstadoVazio inline icone="🗂" titulo={t('empty.batchesTitle')} texto={t('empty.batchesText')} />
-                : batches.map(b => (
-                  <div className="list-row" key={b.id}>
-                    <div className="grow">
-                      <div style={{ fontWeight: 500 }}>{b.file_name}</div>
-                      <div className="sub">{t('import.batchSub', { kind: b.kind, inserted: b.inserted, skipped: b.skipped, at: b.imported_at })}</div>
-                    </div>
-                    <button className="danger-btn" onClick={() => undoBatch(b)}>↩ {t('common.undo')}</button>
-                  </div>
-                )))}
-            </div>
-          </div>
-        </div>
-      )}
 
       {quickAdd && (
         <LancamentoRapido key={quickAdd} tipo={quickAdd} rules={rules} categories={categories} emojis={emojis} label={labelOf}

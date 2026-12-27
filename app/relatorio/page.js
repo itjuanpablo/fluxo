@@ -5,7 +5,7 @@ import { t, makeCatLabeler } from '@/lib/i18n';
 import { localIsoMonth } from '@/lib/insights';
 import { dobrar, apenasRaizes, filhosDe } from '@/lib/arvore-categorias';
 import { fmtMoney, fmtDayMonth, fmtMonthLong, fmtToday, fmtMoneyIn, currencyCode } from '@/lib/format';
-import AcoesCabecalho from '@/components/AcoesCabecalho';
+import Cabecalho from '@/components/Cabecalho';
 
 const addMonths = (ym, k) => {
   const y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + k;
@@ -96,15 +96,9 @@ export default function Relatorio() {
 
   return (
     <div className="container" style={{ maxWidth: 860 }}>
-      <header className="no-print">
-        <div className="logo" style={{ gap: 14 }}>
-          <a href="/" className="hbtn desk-only" title={t('nav.dashboard')} aria-label={t('nav.dashboard')} style={{ textDecoration: 'none' }}>←<span className="hbtn-label">{t('nav.dashboard')}</span></a>
-          <span><img src="/icon.svg" alt="" width={26} height={26} style={{ borderRadius: 8, verticalAlign: 'middle', marginRight: 8 }} />{t('report.title')}</span>
-        </div>
-        <AcoesCabecalho>
-          <button className="hbtn" onClick={() => window.print()}>🖨 {t('report.print')}</button>
-        </AcoesCabecalho>
-      </header>
+      <Cabecalho titulo={t('report.title')}>
+        <button className="hbtn" onClick={() => window.print()}>🖨 {t('report.print')}</button>
+      </Cabecalho>
 
       <div className="btn-row no-print" style={{ marginTop: 12 }}>
         <label>

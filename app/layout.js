@@ -2,12 +2,13 @@ import './globals.css';
 import { Inter } from 'next/font/google';
 import PinGate from '@/components/PinGate';
 import BottomNav from '@/components/BottomNav';
+import MenuLateral from '@/components/MenuLateral';
 import OfflineAviso from '@/components/OfflineAviso';
 import { BackupExternoAviso } from '@/components/BackupExterno';
 import Rodape from '@/components/Rodape';
 import { headers } from 'next/headers';
 import { t } from '@/lib/i18n';
-import { LOCALES, localeFromAcceptLanguage } from '@/lib/config';
+import { LOCALES, localeFromAcceptLanguage, currencyFromAcceptLanguage } from '@/lib/config';
 import { setBrowserLocale } from '@/lib/locale-state';
 import { getDb, localeSettings } from '@/lib/db';
 
@@ -35,7 +36,8 @@ export const dynamic = 'force-dynamic';
  */
 async function currentSettings() {
   try {
-    setBrowserLocale(localeFromAcceptLanguage((await headers()).get('accept-language')));
+    const aceita = (await headers()).get('accept-language');
+    setBrowserLocale(localeFromAcceptLanguage(aceita), currencyFromAcceptLanguage(aceita));
   } catch {}
   return localeSettings(getDb());
 }
@@ -71,6 +73,8 @@ try {
     document.documentElement.classList.add('dark');
   if (localStorage.getItem('fluxo-privacy') === '1')
     document.documentElement.classList.add('privacy');
+  if (localStorage.getItem('fluxo-menu') === 'min')
+    document.documentElement.classList.add('menu-min');
 } catch (e) {}
 `;
 
@@ -92,10 +96,15 @@ export default async function RootLayout({ children }) {
       <body className={inter.className}>
         <script dangerouslySetInnerHTML={{ __html: localeInit + themeInit }} />
         <PinGate>
-          <OfflineAviso />
-          <BackupExternoAviso />
-          {children}
-          <Rodape />
+          <div className="casca">
+            <MenuLateral />
+            <div className="conteudo">
+              <OfflineAviso />
+              <BackupExternoAviso />
+              {children}
+              <Rodape />
+            </div>
+          </div>
           <BottomNav />
         </PinGate>
       </body>
