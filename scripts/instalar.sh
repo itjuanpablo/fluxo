@@ -117,7 +117,7 @@ cat <<'FIM'
   Atualizar depois:       git pull && bash scripts/atualizar.sh
 
 Seus dados ficam na pasta data/, só nesta máquina. O app faz cópias automáticas
-em data/backups/ a cada importação. Para uma cópia manual, siga a seção Backup
-do README: copiar só o fluxo.db pode deixar de fora os lançamentos recentes.
+em data/backups/ a cada importação. Para uma cópia manual, siga
+DESENVOLVIMENTO.md: copiar só o fluxo.db pode deixar de fora os lançamentos recentes.
 
 FIM

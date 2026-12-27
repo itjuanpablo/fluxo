@@ -4,225 +4,121 @@
 
 # Fluxo — Finanzas Personales
 
-Panel local de finanzas: importa extractos bancarios y de tarjeta (PDF, OFX, CSV), categoriza automáticamente y aprende de tus correcciones. Tus datos quedan 100% en tu máquina (`data/fluxo.db`), nada sale de tu ordenador.
+Descubre adónde va tu dinero sin entregar tus datos a nadie. Fluxo es una aplicación
+para Mac que lee los extractos de tu banco y de tus tarjetas, lo organiza todo por
+categorías y te muestra cómo va el mes. Sin registro y sin la contraseña del banco: todo
+se queda en tu ordenador.
 
-> Sucesor de Finance Dashboard v1.2.0 (HTML + localStorage), conservado en el historial (tags `v1.0.0` y `v1.2.0`).
+[![Descargar para Mac](https://img.shields.io/badge/Descargar_para_Mac-6d4aff?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/itjuanpablo/fluxo/releases/latest)
 
-## Requisitos
+![Panel de Fluxo con datos ficticios](.github/imagens/painel-es.png)
 
-- **Node.js 22.13 o superior** (usa el SQLite incluido en Node, sin compilación nativa).
-  Compruébalo con `node -v`. Para actualizar: https://nodejs.org
+## Instalar
 
-## Cómo ejecutarlo
+Necesitas un Mac con chip Apple (M1 o posterior) y macOS 13.5 o superior.
 
-```bash
-bash scripts/instalar.sh
-```
+1. Abre la [versión más reciente](https://github.com/itjuanpablo/fluxo/releases/latest) y
+   descarga el archivo que termina en `.dmg`, al final de la página.
+2. Abre el archivo y arrastra **Fluxo** a la carpeta **Aplicaciones**.
+3. Abre Fluxo con doble clic.
 
-Comprueba Node, instala las dependencias fijadas en el lock, pregunta el idioma
-inicial y ejecuta las pruebas antes de permitir el uso: una app de finanzas que
-no pasa sus propias pruebas puede mostrar un número equivocado sin avisar.
+**La primera vez, macOS bloquea la apertura**, porque la aplicación todavía no tiene la
+firma de Apple. Para permitirla, intenta abrirla una vez y después ve a **Ajustes del
+Sistema › Privacidad y seguridad › Abrir igualmente**. Descarga Fluxo solo desde esta
+página.
 
-A mano, si lo prefieres:
+Fluxo se abre en tu navegador y se queda en la barra de menús, en la parte superior de la
+pantalla. Desde ahí puedes volver a abrirlo, buscar actualizaciones o salir.
 
-```bash
-npm ci                       # `ci`, no `install`: usa las versiones del lock
-cp .env.example .env.local   # idioma inicial (opcional; por defecto pt-BR)
-npm run dev
-```
+## Primeros pasos
 
-Abre http://localhost:3000 y arrastra tus archivos al área de subida.
+1. **Descarga el extracto en la web o la aplicación de tu banco.** Mejor en OFX o CSV, que
+   funcionan con cualquier banco.
+2. **Arrastra el archivo a Fluxo.** Reconoce el banco, lo separa por categorías e ignora lo
+   que ya habías importado.
+3. **Corrige lo que haya quedado en "Por revisar".** Fluxo aprende y acierta solo las
+   próximas veces.
 
-> El aviso "SQLite is an experimental feature" en el terminal es normal e inofensivo.
+¿Has pagado en efectivo? También puedes apuntar gastos e ingresos a mano.
 
-## Idioma y moneda
+## Qué hace
 
-Fluxo habla **portugués (pt-BR)** y **español de Argentina (es-AR)**. Cámbialo con el
-botón 🌐 de la cabecera: la elección se guarda en tu base de datos y se aplica al
-instante, sin editar archivos ni reiniciar el servidor.
+- **Muestra tu mes:** ingresos, gastos, saldo, previsión de gastos y gastos por categoría.
+- **Responde preguntas:** escribe "¿Cuánto gasté en el supermercado en junio?". La cuenta se
+  hace en tu ordenador.
+- **Avisa de lo importante:** un gasto por encima de lo normal, una suscripción que ha
+  subido de precio, una meta en riesgo o una tarjeta a punto de cerrar el mes.
+- **Controla tarjetas y cuentas:** extracto abierto, límite disponible, compras a plazos y
+  facturas por pagar.
+- **Ayuda a planificar:** metas por categoría, evolución mes a mes e informe para guardar en
+  PDF.
+- **No cuenta dos veces:** el pago de la tarjeta y las transferencias entre tus cuentas
+  quedan fuera de los totales.
+- **Permite dar marcha atrás:** puedes deshacer una importación entera y recuperar lo que
+  hayas eliminado.
 
-Cambia todo a la vez: textos de la interfaz, formato de números y fechas, nombres de las
-categorías, el diccionario de categorización automática (comercios del país) y los
-perfiles de banco preferidos al detectar el archivo importado.
+### Bancos
 
-**La moneda es un campo aparte, y es a propósito.** Los movimientos se guardan en
-céntimos, sin moneda: si cambiar el idioma cambiara también la moneda, un saldo de
-R$ 1.000 pasaría a ser $ 1.000 en pesos: el mismo número, otro significado y ninguna
-conversión. Una instalación nueva toma la moneda del idioma inicial; después,
-solo cambia si alguien la cambia explícitamente.
+**OFX y CSV funcionan con cualquier banco.** Fluxo ya conoce el formato de varios, como
+Nubank, Itaú, Bradesco, Banco do Brasil, Inter y C6, en Brasil, y Mercado Pago, Galicia,
+Santander, BBVA, Brubank, Ualá y Naranja X, en Argentina.
 
-Para preparar la primera ejecución (útil al instalarlo para otra persona):
+**El PDF solo funciona con los modelos ya reconocidos:** extracto de Nubank, Conta Global de
+Inter, extractos de cuenta y de tarjeta de Mercado Pago y algunos extractos de Argentina.
 
-```bash
-# .env.local — solo el valor INICIAL; desde el primer cambio en pantalla, manda la base de datos
-NEXT_PUBLIC_FLUXO_LOCALE=es-AR
-```
+## Tus datos y la copia de seguridad
 
-Para verificarlo: `node scripts/testes/verificar-i18n.mjs` comprueba que ninguna frase haya
-quedado sin traducir; `node scripts/testes/testar-idioma.mjs` garantiza que el cambio
-funciona y que la moneda no cambia con él. Arquitectura en [`docs/i18n.md`](docs/i18n.md) (en portugués).
+Tus datos se quedan solo en tu Mac, y Fluxo no tiene servidor. Usa internet únicamente para
+consultar el cambio de divisas y ver si hay una versión nueva, sin enviar nada tuyo.
 
-La interfaz usa el español de Argentina, así que algunos nombres de botones y menús
-(por ejemplo, **Respaldos** para las copias de seguridad) aparecen aquí tal como se ven
-en pantalla.
+Por eso, **activa la copia de seguridad**: si el Mac se estropea o te lo roban, es lo que
+salva tus finanzas.
 
-### Segunda instancia
+1. Ve a **Administrar › Respaldos** y haz clic en **Activar**.
+2. Elige la carpeta de tu nube (iCloud Drive, OneDrive, Google Drive) o una memoria USB.
+3. Crea una contraseña y guárdala fuera del ordenador. **Sin ella, nadie puede abrir la
+   copia, ni siquiera nosotros.**
 
-Fluxo no es multiusuario. Para otra persona (o para separar cuentas), ejecuta una
-segunda copia con su propia base de datos:
+Mientras está abierto, Fluxo copia solo hasta una hora después de cada cambio y guarda un
+archivo al día, de los últimos 30. El archivo ya sale del Mac cifrado.
 
-```bash
-git clone <repo> fluxo-2 && cd fluxo-2
-npm install
-npm run dev -- -p 3001
-```
+¿Has cambiado de Mac? Instala Fluxo en el nuevo, ve a **Administrar › Respaldos ›
+Recuperar**, elige la misma carpeta y escribe la contraseña.
 
-La base de datos empieza vacía; el idioma se elige en pantalla. Las instancias no comparten
-nada, y también es a propósito.
+## Actualizar
 
-## Tenerlo siempre abierto, sin terminal (macOS)
+Una vez al día, Fluxo comprueba si hay una versión nueva y ofrece el cambio con un clic.
+Para verlo al momento, haz clic en **Fluxo › Buscar actualización…**, en la parte superior de
+la pantalla. Tus datos siguen en su sitio, y antes guarda una copia.
 
-```bash
-bash scripts/instalar-autostart.sh
-```
+Las novedades de cada versión están en la
+[página de versiones](https://github.com/itjuanpablo/fluxo/releases) (en portugués).
 
-Esto registra Fluxo en launchd: se inicia solo al abrir sesión, se reinicia si se cae y está siempre disponible en **http://localhost:3210**. Guárdalo en favoritos y apunta tus gastos cuando quieras, sin `npm run dev`.
+## Preguntas frecuentes
 
-Comandos útiles: `bash scripts/atualizar.sh` (después de cambiar el código) y `bash scripts/desinstalar-autostart.sh` (quita el servicio; la app y los datos no se tocan). Registros en `~/Library/Logs/fluxo.log`.
+**¿Fluxo entra en mi cuenta del banco?** No. Solo lee los archivos que importas y nunca pide
+la contraseña del banco.
 
-## Aplicación para Mac (sin Terminal)
+**¿Puedo cambiar el idioma y la moneda?** Sí, con el botón 🌐: portugués o español, y la
+moneda aparte del idioma, también en euros. Cambiar la moneda solo cambia el símbolo, sin
+convertir los importes.
 
-```bash
-bash scripts/mac/montar-app.sh        # Mac con chip Apple
-bash scripts/mac/montar-app.sh x64    # Mac con procesador Intel
-```
+**¿Se puede proteger con contraseña?** Sí, con un PIN, en el botón 🔒 de **Administrar**.
+Bloquea la pantalla de Fluxo, pero no cifra los datos en el Mac.
 
-Genera en `dist/` un `.dmg` con Fluxo y Node juntos: quien lo recibe lo arrastra a
-Aplicaciones y lo abre con doble clic. Fluxo se queda en la barra de menús, y los datos
-en `~/Library/Application Support/Fluxo`, separados de los de una instalación desde el
-Terminal. Como no tiene la firma de Apple, macOS bloquea la primera apertura.
+**¿Cómo hago para que se abra al encender el Mac?** En **Ajustes del Sistema › General ›
+Ítems de inicio**, añade Fluxo.
 
-**Quien ya usa Fluxo desde el Terminal** puede traer sus datos: la aplicación lo ofrece
-la primera vez que se abre, si Fluxo se inicia solo al abrir sesión, o en cualquier momento en
-**Traer datos de otra instalación…**, en el menú. Es una copia: la original no cambia, y
-las dos no se actualizan juntas. El tema, el PIN y otras preferencias guardadas en el
-navegador no se traen. Para desactivar la anterior: `bash scripts/desinstalar-autostart.sh`.
+**¿Funciona en un Mac con Intel, en Windows o en Linux?** La aplicación lista para usar,
+todavía no.
 
-**Actualización:** una vez al día, la aplicación pregunta a GitHub si hay una versión
-nueva y ofrece el cambio con un clic (o **Buscar actualización…**, en el menú). Comprueba el
-archivo con la suma publicada por GitHub, guarda una copia de los datos y solo entonces
-hace el cambio. Solo ofrece releases que tengan adjuntos el `.dmg` y el `atualizacao.json`.
+**¿Cómo lo desinstalo?** Sal de Fluxo y arrástralo a la Papelera. Tus datos siguen en el
+Mac: para verlos o borrarlos, usa antes **Fluxo › Mostrar mis datos en Finder**.
 
-**Publicar una versión:** al publicar la release, GitHub ejecuta las pruebas, monta la
-aplicación, comprueba que se abre y adjunta los dos, en unos minutos
-([`anexar-app.yml`](.github/workflows/anexar-app.yml)). La etiqueta tiene que ser igual a la
-versión de `package.json`, con `v` delante. Si una release se quedó sin el archivo:
-**Actions › Anexar o aplicativo › Run workflow**, e indica la etiqueta.
+## Para programadores
 
-## Funcionalidades
-
-**Importación y datos**
-
-- **OFX y CSV de cualquier banco**, y PDF de los formatos ya mapeados: Nubank (extracto), Inter (Conta Global, en dólares), Mercado Pago (extracto de cuenta y de tarjeta, BR y AR) y cuentas argentinas. Cada parser de PDF se valida al céntimo con los totales que declara el propio documento.
-- **Perfiles de banco** (`lib/banks/`): registro declarativo que reconoce el formato del archivo por el encabezado: Nubank, Itaú, Bradesco, Banco do Brasil, Inter y C6 en Brasil; Mercado Pago AR, Galicia, Santander, BBVA, Brubank, Ualá y Naranja X en Argentina. Cada perfil declara su grado de confianza; lo que no se reconoce va al parser genérico en vez de fallar en silencio. Ver [`lib/banks/README.md`](lib/banks/README.md) (en portugués).
-- Sin duplicados: reimportar el mismo archivo o periodos que se solapan no duplica nada (ID de operación del banco en el extracto, hash del contenido en el resto).
-- Deshacer una importación: cada archivo es un lote que se puede revertir con un clic (menú **Importaciones**).
-- Las transferencias internas (pago de la tarjeta, reservas) quedan fuera de los totales, para no contarlas dos veces entre el extracto de la cuenta y el de la tarjeta.
-
-**Categorización**
-
-- Automática, por diccionario de palabras clave; lo que no se reconoce va a "Por revisar".
-- Al corregir un movimiento, la app crea una regla, la aplica a los parecidos ya guardados y la usa en las próximas importaciones.
-- Menú **Reglas** para ver, editar o eliminar las reglas aprendidas.
-
-**Administración** (página `/gerenciar`)
-
-- Movimientos: edición en el lugar de fecha, descripción e importe (Enter guarda, Esc cancela), con el original conservado y la opción de restaurarlo; selección múltiple (Mayús+clic para un rango) para recategorizar o eliminar; toda acción se puede deshacer.
-- Categorías: crear, editar (nombre, color, emoji), archivar o eliminar pasando los movimientos a otra categoría. Cambiar el nombre no mueve ningún dato: cada categoría tiene una clave estable y el nombre es solo lo que se muestra. Renombrar una categoría predeterminada solo desactiva su traducción y pasa a usar tu nombre.
-- Cuentas: saldo calculado (inicial + movimientos de los orígenes vinculados), nunca escrito a mano.
-- Tarjetas: límite, días de cierre y vencimiento, extracto abierto y límite disponible estimados.
-- Lo eliminado se puede recuperar (soft delete) y no afecta a la detección de duplicados al reimportar.
-
-**Análisis e insights**
-
-- Motor de insights con reglas transparentes: gasto por encima de la media histórica, suscripción que ha subido de precio, meta en riesgo, extracto de tarjeta a punto de cerrarse y sugerencia de recorte con impacto anual. Cada tarjeta muestra el número que la generó y se puede descartar.
-- Ingresos, gastos, saldo y proyección del mes; gráfico de anillo por categoría.
-- **Metas** de gasto por categoría con barra de progreso (verde/ámbar/rojo).
-- **Evolución mensual** de los últimos 6 meses (ingresos × gastos).
-- **Plazos ya contratados**: compromisos futuros de la tarjeta detectados a partir de los plazos que figuran en sus extractos.
-- Detección de **gastos recurrentes** (↻), con aviso cuando cambia el importe (una suscripción que ha subido de precio, por ejemplo).
-- Exportación en **CSV** de los movimientos filtrados; búsqueda, filtro por mes, categoría y tipo; tema claro/oscuro.
-
-## Estructura
-
-```
-app/                páginas y API (Next.js App Router)
-lib/parsers/        mercadopago.js (PDF), ofx.js, csv.js, labels.js
-lib/banks/          perfiles de banco por país (detección y mapeo de columnas)
-lib/categorizer.js  diccionario de categorías (BR y AR) + reglas aprendidas
-lib/categories.js   claves estables de categoría (independientes del idioma)
-lib/i18n/           diccionarios pt-BR y es-AR + t()
-lib/config.js       resuelve idioma y moneda activos (base de datos → .env → por defecto)
-lib/locale-state.js estado del locale en el servidor (sin ciclo de import)
-lib/parsers/encoding.js  detecta UTF-8, UTF-16 y Windows-1252 (y mojibake)
-lib/format.js       moneda, fecha y número en el formato local
-lib/importer.js     pipeline: parse → categoriza → quita duplicados → SQLite
-data/fluxo.db       tu base de datos (se crea en el primer uso; está en .gitignore)
-```
-
-## Pruebas
-
-Sin framework ni dependencias: cada una es un `.mjs` ejecutable que muestra lo que
-ha comprobado y devuelve exit 1 si falla.
-
-```bash
-node scripts/testes/testar-parsers.mjs        # parsers, perfiles de banco, categorizador
-node scripts/testes/testar-importacao.mjs     # pipeline: parse → categoriza → quita duplicados → guarda
-node scripts/testes/testar-api-categorias.mjs # rutas de categoría sobre una copia de la base de datos
-node scripts/testes/verificar-i18n.mjs        # paridad de las claves de traducción
-node scripts/testes/testar-idioma.mjs         # cambio de idioma; la moneda no cambia con él
-```
-
-Ninguna toca `data/fluxo.db`: las que necesitan una base de datos la copian a `/tmp`
-con `FLUXO_DATA_DIR` y comprueban al final que la original no ha cambiado.
-
-## Privacidad y seguridad
-
-Todo se procesa localmente. Fluxo solo usa internet para consultar los tipos de cambio y, en la aplicación para Mac, para ver si hay una versión nueva; ninguna de las dos peticiones lleva datos tuyos. El repositorio contiene solo código: la base de datos (`data/`), los registros y los builds están en `.gitignore`.
-
-## Copias de seguridad
-
-**Fuera del ordenador.** En **Administrar › Respaldos › Activar**, elige una carpeta que ya
-se sincronice (iCloud Drive, OneDrive, Google Drive) o una memoria USB y crea una contraseña.
-Fluxo copia solo, hasta una hora después de cada cambio, mientras esté abierto, y
-guarda un archivo al día, de los últimos 30. Si la carpeta parece estar solo en este
-ordenador, avisa antes de activar. El archivo sale de aquí ya cifrado
-(AES-256-GCM, clave derivada de la contraseña con scrypt); Fluxo no tiene servidor y no
-guarda la contraseña. **Sin ella no hay forma de recuperarlo.** Para restaurar, incluso en otro
-ordenador, bastan el archivo y la contraseña: **Administrar › Respaldos › Recuperar**.
-
-**En este ordenador, a mano:**
-
-**No copies solo `data/fluxo.db`.** Los movimientos más recientes pueden estar todavía
-en `data/fluxo.db-wal`, y la copia saldría sin ellos, sin ningún aviso.
-
-Este comando genera un archivo único y completo, incluso con la app abierta:
-
-```bash
-sqlite3 data/fluxo.db "VACUUM INTO 'data/backups/fluxo-manual-$(date +%Y%m%d%H%M%S).db'"
-```
-
-`sqlite3` ya viene con macOS. La copia aparece en **Administrar**, en la lista de
-copias, y desde ahí se puede restaurar.
-
-Fluxo también crea copias por su cuenta en cada importación con movimientos nuevos (guarda
-las últimas 30) y antes de deshacer una importación, eliminar una categoría o
-restaurar una copia. Los movimientos manuales **no** generan ninguna copia.
-
-## Historial
-
-Consulta las notas de las versiones (en portugués) en:
-[Releases - Fluxo](https://github.com/itjuanpablo/fluxo/releases)
+Fluxo es de código abierto. Cómo ejecutarlo desde el código, probarlo, montar la aplicación
+y publicar una versión: [guía de desarrollo](DESENVOLVIMENTO.md) (en portugués).
 
 ## Licencia
 
