@@ -1,0 +1,65 @@
+# Monta o aplicativo para Mac e anexa o .dmg à release. É esse arquivo que a
+# atualização em um clique baixa: sem ele, ninguém recebe a versão nova.
+#
+# Roda sozinho ao publicar uma release. Para uma que ficou sem o arquivo:
+# Actions › Anexar o aplicativo › Run workflow, e informe a tag.
+name: Anexar o aplicativo
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da release (ex.: v5.12.0)'
+        required: true
+
+permissions:
+  contents: write # só para anexar o arquivo à release
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      # Presas ao commit: uma tag alheia pode mudar de lugar, e isto gera o
+      # aplicativo que as pessoas instalam.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Conferir se a tag e o package.json têm a mesma versão
+        run: |
+          VERSAO="v$(node -p "require('./package.json').version")"
+          [ "$VERSAO" = "$TAG" ] || { echo "::error::A tag é $TAG, mas o package.json diz $VERSAO"; exit 1; }
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: bash scripts/mac/montar-app.sh
+
+      # O arquivo vai direto para quem já usa o Fluxo: só sobe se abrir.
+      - name: Abrir o aplicativo montado
+        run: |
+          DISCO="$RUNNER_TEMP/disco"
+          mkdir -p "$DISCO" "$RUNNER_TEMP/dados"
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$DISCO" "dist/Fluxo-${TAG#v}-arm64.dmg"
+          codesign --verify --deep --strict "$DISCO/Fluxo.app"
+          REC="$DISCO/Fluxo.app/Contents/Resources"
+          # O inicio.mjs encerra quando a entrada fecha; o sleep a mantém aberta.
+          sleep 60 | HOSTNAME=127.0.0.1 PORT=3299 NODE_ENV=production FLUXO_DATA_DIR="$RUNNER_TEMP/dados" \
+            "$REC/node" "$REC/inicio.mjs" > "$RUNNER_TEMP/app.log" 2>&1 &
+          curl -fsS --max-time 5 --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:3299/api/settings \
+            || { cat "$RUNNER_TEMP/app.log"; exit 1; }
+          curl -fsS --max-time 15 -o /dev/null http://127.0.0.1:3299/
+
+      - name: Anexar à release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "dist/Fluxo-${TAG#v}-arm64.dmg" --clobber --repo "$GITHUB_REPOSITORY"

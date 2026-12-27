@@ -74,7 +74,7 @@ cp "$PROJETO/scripts/mac/inicio.mjs" "$PROJETO/scripts/mac/trazer-dados.mjs" "$P
 cp "$PROJETO/LICENSE" "$REC/LICENSE-fluxo.txt"
 
 mkdir "$TRAB/Fluxo.iconset"
-qlmanage -t -s 1024 -o "$TRAB" "$PROJETO/app/icon.svg" >/dev/null 2>&1
+sips -s format png -Z 1024 "$PROJETO/app/icon.svg" --out "$TRAB/icon.svg.png" >/dev/null
 for t in 16 32 128 256 512; do
   sips -z $t $t "$TRAB/icon.svg.png" --out "$TRAB/Fluxo.iconset/icon_${t}x${t}.png" >/dev/null
   sips -z $((t*2)) $((t*2)) "$TRAB/icon.svg.png" --out "$TRAB/Fluxo.iconset/icon_${t}x${t}@2x.png" >/dev/null

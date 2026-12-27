@@ -103,12 +103,13 @@ navegador não vêm. Para desligar a antiga: `bash scripts/desinstalar-autostart
 **Atualização:** uma vez por dia, o aplicativo pergunta ao GitHub se há versão nova e
 oferece a troca em um clique (ou **Procurar atualização…**, no menu). Ele confere o
 arquivo com a soma publicada pelo GitHub, guarda uma cópia dos dados e só então
-troca. Para uma release ser oferecida, o `Fluxo-<versão>-<arquitetura>.dmg` precisa
-estar anexado a ela:
+troca. Só oferece releases que tenham o `Fluxo-<versão>-<arquitetura>.dmg` anexado.
 
-```bash
-gh release upload v5.12.0 dist/Fluxo-5.12.0-arm64.dmg
-```
+**Publicar uma versão:** ao publicar a release, o GitHub roda os testes, monta o
+aplicativo, confere se ele abre e anexa o `.dmg`, em alguns minutos
+([`anexar-app.yml`](.github/workflows/anexar-app.yml)). A tag precisa ser igual à
+versão do `package.json`, com `v` na frente. Se uma release ficou sem o arquivo:
+**Actions › Anexar o aplicativo › Run workflow**, e informe a tag.
 
 ## Funcionalidades
 
