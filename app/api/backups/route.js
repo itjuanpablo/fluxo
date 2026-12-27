@@ -1,5 +1,7 @@
 import fs from 'fs';
 import path from 'path';
+import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
 import { NextResponse } from 'next/server';
 import { dataDir } from '@/lib/db';
 import { trocarBanco } from '@/lib/backup-externo';
@@ -11,13 +13,25 @@ export const dynamic = 'force-dynamic';
 const backupsDir = () => path.join(dataDir(), 'backups');
 const safeName = name => typeof name === 'string' && /^fluxo-[A-Za-z0-9-]+\.db$/.test(name);
 
+/** Quantos lançamentos há na cópia: sem isto, uma vazia parece igual a uma boa. */
+function contar(arquivo) {
+  let db;
+  try {
+    // immutable: a cópia não muda, e sem isto o SQLite criaria -wal e -shm ao lado.
+    const url = pathToFileURL(arquivo);
+    url.search = '?immutable=1';
+    db = new DatabaseSync(url, { readOnly: true });
+    return db.prepare('SELECT COUNT(*) AS n FROM transactions').get().n;
+  } catch { return null; } finally { db?.close(); }
+}
+
 export async function GET() {
   try {
     const dir = backupsDir();
     if (!fs.existsSync(dir)) return NextResponse.json({ backups: [] });
     const backups = fs.readdirSync(dir).filter(safeName).map(name => {
       const stat = fs.statSync(path.join(dir, name));
-      return { name, bytes: stat.size, modifiedAt: stat.mtime.toISOString() };
+      return { name, bytes: stat.size, modifiedAt: stat.mtime.toISOString(), transactions: contar(path.join(dir, name)) };
     }).sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
     return NextResponse.json({ backups });
   } catch (error) {

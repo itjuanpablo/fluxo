@@ -659,8 +659,8 @@ function Categorias({ cats, toast, reload }) {
 // ═══ Contas & Cartões ══════════════════════════════════
 function Backups({ backups, toast, reload }) {
   const restore = async backup => {
-    const warning = t('backups.restoreConfirm', { name: backup.name });
-    if (!confirm(warning)) return;
+    const quantos = backup.transactions == null ? '' : ` (${tn(backup.transactions, 'backups.count')})`;
+    if (!confirm(t('backups.restoreConfirm', { name: backup.name + quantos }))) return;
     const data = await api('/api/backups', 'POST', { name: backup.name });
     if (data.error) return toast(data.error, '⚠️', null, true);
     toast(t('backups.restored', { name: data.safetyBackup }), '💾');
@@ -671,7 +671,7 @@ function Backups({ backups, toast, reload }) {
     <div className="panel-head" style={{ paddingBottom: 12 }}><div><h2>{t('backups.title')}</h2><p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{t('backups.help')}</p></div></div>
     <div className="panel-body">
       {backups.length === 0 ? <div className="empty">{t('backups.empty')}</div> : backups.map(backup => <div className="list-row" key={backup.name}>
-        <div className="grow"><b>{backup.name}</b><div className="sub">{new Date(backup.modifiedAt).toLocaleString()} · {(backup.bytes / 1024).toFixed(1)} KB</div></div>
+        <div className="grow"><b>{backup.name}</b><div className="sub">{backup.transactions != null && <><b>{tn(backup.transactions, 'backups.count')}</b> · </>}{new Date(backup.modifiedAt).toLocaleString()} · {(backup.bytes / 1024).toFixed(1)} KB</div></div>
         <button className="danger-btn" onClick={() => restore(backup)}>{t('common.restore')}</button>
       </div>)}
     </div>

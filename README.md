@@ -103,10 +103,10 @@ navegador não vêm. Para desligar a antiga: `bash scripts/desinstalar-autostart
 **Atualização:** uma vez por dia, o aplicativo pergunta ao GitHub se há versão nova e
 oferece a troca em um clique (ou **Procurar atualização…**, no menu). Ele confere o
 arquivo com a soma publicada pelo GitHub, guarda uma cópia dos dados e só então
-troca. Só oferece releases que tenham o `Fluxo-<versão>-<arquitetura>.dmg` anexado.
+troca. Só oferece releases que tenham o `.dmg` e o `atualizacao.json` anexados.
 
 **Publicar uma versão:** ao publicar a release, o GitHub roda os testes, monta o
-aplicativo, confere se ele abre e anexa o `.dmg`, em alguns minutos
+aplicativo, confere se ele abre e anexa os dois, em alguns minutos
 ([`anexar-app.yml`](.github/workflows/anexar-app.yml)). A tag precisa ser igual à
 versão do `package.json`, com `v` na frente. Se uma release ficou sem o arquivo:
 **Actions › Anexar o aplicativo › Run workflow**, e informe a tag.

@@ -1,5 +1,5 @@
-# Monta o aplicativo para Mac e anexa o .dmg à release. É esse arquivo que a
-# atualização em um clique baixa: sem ele, ninguém recebe a versão nova.
+# Monta o aplicativo para Mac e anexa à release o .dmg e o atualizacao.json. São
+# eles que a atualização em um clique usa: sem os dois, ninguém recebe a versão.
 #
 # Roda sozinho ao publicar uma release. Para uma que ficou sem o arquivo:
 # Actions › Anexar o aplicativo › Run workflow, e informe a tag.
@@ -62,4 +62,11 @@ jobs:
       - name: Anexar à release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "dist/Fluxo-${TAG#v}-arm64.dmg" --clobber --repo "$GITHUB_REPOSITORY"
+        # O atualizacao.json vai por último: é ele que faz o Fluxo oferecer a versão
+        # (scripts/mac/Atualizacao.swift), e nessa hora o .dmg já tem de estar lá.
+        run: |
+          DMG="dist/Fluxo-${TAG#v}-arm64.dmg"
+          SOMA=$(shasum -a 256 "$DMG" | cut -d' ' -f1)
+          printf '{"versao":"%s","sha256":{"arm64":"%s"}}\n' "${TAG#v}" "$SOMA" > atualizacao.json
+          gh release upload "$TAG" "$DMG" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" atualizacao.json --clobber --repo "$GITHUB_REPOSITORY"

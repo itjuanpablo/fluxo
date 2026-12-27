@@ -789,6 +789,18 @@ secao('15c. Saldo do extrato e restauração de backup');
   const dbRestaurado = getDb();
   ok(!dbRestaurado.prepare("SELECT 1 FROM transactions WHERE description = 'MARCADOR APÓS BACKUP'").get(),
     'restauração repõe o estado anterior e remove apenas o marcador posterior');
+
+  // Uma cópia quase vazia não pode parecer igual a uma boa na lista.
+  const pastaBackups = path.join(dataDir(), 'backups');
+  fs.writeFileSync(path.join(pastaBackups, 'fluxo-estragado.db'), 'isto não é um banco');
+  const antes = fs.readdirSync(pastaBackups).sort().join();
+  const { backups } = await (await backupsRoute.GET()).json();
+  const total = dbRestaurado.prepare('SELECT COUNT(*) AS n FROM transactions').get().n;
+  const quantos = (nome) => backups.find(b => b.name === nome)?.transactions;
+  ok(quantos(path.basename(fixture.path)) === total, 'a lista diz quantos lançamentos a cópia tem', { total });
+  ok(quantos(restaurada.body.safetyBackup) === total + 1, 'e a cópia prévia inclui o marcador');
+  ok(quantos('fluxo-estragado.db') === null, 'arquivo estragado não derruba a lista');
+  ok(fs.readdirSync(pastaBackups).sort().join() === antes, 'contar não cria arquivos ao lado das cópias');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -4,7 +4,11 @@
 // O pedido ao GitHub não leva nada da pessoa: nem dados, nem identificação.
 import AppKit
 
-private let enderecoDaRelease = "https://api.github.com/repos/itjuanpablo/fluxo/releases/latest"
+private let releases = "https://github.com/itjuanpablo/fluxo/releases"
+// Um arquivo da própria release, e não a API do GitHub: ela aceita só 60 pedidos
+// por hora por conexão, e quem divide a internet com muita gente ficaria sem
+// atualização. Quem cria o arquivo é o .github/workflows/anexar-app.yml.
+private let enderecoDaVersao = releases + "/latest/download/atualizacao.json"
 private let umDia: TimeInterval = 24 * 60 * 60
 
 #if arch(arm64)
@@ -21,7 +25,7 @@ struct VersaoNova {
 
 private enum Busca {
     case nova(VersaoNova)
-    case semArquivo(String) // anunciada, mas sem o .dmg deste Mac
+    case preparando // publicada, mas ainda sem o arquivo deste Mac
     case emDia
     case semResposta
 }
@@ -45,8 +49,10 @@ extension Fluxo {
         guard !atualizando, Date().timeIntervalSince1970 - ultima > umDia else { return }
         buscar { [weak self] r in
             guard let self else { return }
-            if case .semResposta = r { return } // sem internet: tenta na próxima
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "ultimaProcura")
+            switch r {
+            case .semResposta, .preparando: return // tenta de novo na próxima hora
+            case .emDia, .nova: UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "ultimaProcura")
+            }
             guard case .nova(let v) = r else { return }
             self.anunciar(v)
             if perguntando { self.oferecer(v) }
@@ -63,10 +69,10 @@ extension Fluxo {
                 self.oferecer(v)
             case .emDia:
                 self.avisar(texto("Você já usa a versão mais nova.", "Ya usás la versión más nueva."), "Fluxo \(Fluxo.versaoAtual)")
-            case .semArquivo(let v):
+            case .preparando:
                 self.avisar(
-                    texto("A versão \(v) ainda não está disponível para este Mac.", "La versión \(v) todavía no está disponible para esta Mac."),
-                    texto("Tente de novo mais tarde.", "Probá de nuevo más tarde."))
+                    texto("Há uma versão nova sendo preparada.", "Hay una versión nueva en preparación."),
+                    texto("Tente de novo daqui a alguns minutos.", "Probá de nuevo en unos minutos."))
             case .semResposta:
                 self.avisar(
                     texto("Não consegui procurar atualizações.", "No pude buscar actualizaciones."),
@@ -76,7 +82,7 @@ extension Fluxo {
     }
 
     private func buscar(_ fim: @escaping (Busca) -> Void) {
-        var pedido = URLRequest(url: URL(string: enderecoDaRelease)!, cachePolicy: .reloadIgnoringLocalCacheData)
+        var pedido = URLRequest(url: URL(string: enderecoDaVersao)!, cachePolicy: .reloadIgnoringLocalCacheData)
         pedido.timeoutInterval = 15
         pedido.setValue("Fluxo", forHTTPHeaderField: "User-Agent")
         URLSession.shared.dataTask(with: pedido) { d, r, _ in
@@ -86,17 +92,18 @@ extension Fluxo {
     }
 
     private static func interpretar(_ d: Data?, _ codigo: Int?) -> Busca {
+        if codigo == 404 { return .preparando } // release sem o atualizacao.json
         guard codigo == 200, let d,
               let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-              let tag = j["tag_name"] as? String else { return .semResposta }
-        let versao = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+              // Só números e pontos: a versão entra no endereço do download.
+              let versao = j["versao"] as? String,
+              versao.range(of: #"^\d+(\.\d+)+$"#, options: .regularExpression) != nil else { return .semResposta }
         guard versao.compare(versaoAtual, options: .numeric) == .orderedDescending else { return .emDia }
-        let arquivos = j["assets"] as? [[String: Any]] ?? []
-        // Sem a soma publicada pelo GitHub não há como conferir o download.
-        guard let a = arquivos.first(where: { $0["name"] as? String == "Fluxo-\(versao)-\(arquitetura).dmg" }),
-              let soma = a["digest"] as? String, soma.hasPrefix("sha256:"),
-              let e = a["browser_download_url"] as? String, let url = URL(string: e) else { return .semArquivo(versao) }
-        return .nova(VersaoNova(versao: versao, endereco: url, sha256: String(soma.dropFirst(7))))
+        guard let soma = (j["sha256"] as? [String: String])?[arquitetura] else { return .preparando }
+        return .nova(VersaoNova(
+            versao: versao,
+            endereco: URL(string: "\(releases)/download/v\(versao)/Fluxo-\(versao)-\(arquitetura).dmg")!,
+            sha256: soma))
     }
 
     private func anunciar(_ v: VersaoNova) {
