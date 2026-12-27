@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import PinGate from '@/components/PinGate';
 import BottomNav from '@/components/BottomNav';
 import OfflineAviso from '@/components/OfflineAviso';
+import { BackupExternoAviso } from '@/components/BackupExterno';
 import Rodape from '@/components/Rodape';
 import { headers } from 'next/headers';
 import { t } from '@/lib/i18n';
@@ -92,6 +93,7 @@ export default async function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: localeInit + themeInit }} />
         <PinGate>
           <OfflineAviso />
+          <BackupExternoAviso />
           {children}
           <Rodape />
           <BottomNav />

@@ -184,6 +184,16 @@ Todo o processamento é local. O Fluxo só usa a internet para buscar cotações
 
 ## Backup
 
+**Fora do computador.** Em **Gerenciar › Backups › Ativar**, escolha uma pasta que já
+sincroniza (iCloud Drive, OneDrive, Google Drive) ou um pendrive e crie uma senha. O
+Fluxo copia sozinho até uma hora depois de cada mudança, enquanto estiver aberto, e
+guarda um arquivo por dia, dos últimos 30. O arquivo sai daqui já criptografado
+(AES-256-GCM, chave derivada da senha com scrypt); o Fluxo não tem servidor e não
+guarda a senha. **Sem ela não há como recuperar.** Para restaurar, inclusive em outro
+computador, bastam o arquivo e a senha: **Gerenciar › Backups › Restaurar**.
+
+**Neste computador, à mão:**
+
 **Não copie só o `data/fluxo.db`.** Os lançamentos mais recentes podem estar ainda
 em `data/fluxo.db-wal`, e a cópia sairia sem eles, sem nenhum aviso.
 
@@ -194,7 +204,7 @@ sqlite3 data/fluxo.db "VACUUM INTO 'data/backups/fluxo-manual-$(date +%Y%m%d%H%M
 ```
 
 O `sqlite3` já vem no macOS. A cópia aparece em **Gerenciar**, na lista de
-backups, de onde pode ser restaurada. Guarde outra cópia fora deste computador.
+backups, de onde pode ser restaurada.
 
 O Fluxo também cria backups sozinho a cada importação com lançamentos novos (guarda
 os 30 últimos) e antes de desfazer uma importação, excluir uma categoria ou

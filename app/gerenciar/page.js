@@ -5,6 +5,7 @@ import ContasAPagar from '@/components/ContasAPagar';
 import EstadoVazio from '@/components/EstadoVazio';
 import DividirLancamento from '@/components/DividirLancamento';
 import AcoesCabecalho from '@/components/AcoesCabecalho';
+import BackupExterno from '@/components/BackupExterno';
 import { t, tn } from '@/lib/i18n';
 import { CAT } from '@/lib/categories';
 import { CURRENCIES } from '@/lib/config';
@@ -666,7 +667,7 @@ function Backups({ backups, toast, reload }) {
     await reload();
     window.location.assign('/');
   };
-  return <div className="panel">
+  return <><BackupExterno toast={toast} /><div className="panel">
     <div className="panel-head" style={{ paddingBottom: 12 }}><div><h2>{t('backups.title')}</h2><p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{t('backups.help')}</p></div></div>
     <div className="panel-body">
       {backups.length === 0 ? <div className="empty">{t('backups.empty')}</div> : backups.map(backup => <div className="list-row" key={backup.name}>
@@ -674,7 +675,7 @@ function Backups({ backups, toast, reload }) {
         <button className="danger-btn" onClick={() => restore(backup)}>{t('common.restore')}</button>
       </div>)}
     </div>
-  </div>;
+  </div></>;
 }
 
 function Contas({ accounts, cards, knownSources, transferSuggestions, toast, reload }) {

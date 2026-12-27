@@ -97,6 +97,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSDocumentsFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usás.</string>
   <key>NSDesktopFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usás.</string>
   <key>NSDownloadsFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usás.</string>
+  <key>NSFileProviderDomainUsageDescription</key><string>Para guardar o backup criptografado na sua nuvem. / Para guardar la copia cifrada en tu nube.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Para guardar o backup criptografado no disco que você escolheu. / Para guardar la copia cifrada en el disco que elegiste.</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST

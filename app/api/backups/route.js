@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { NextResponse } from 'next/server';
-import { backupDb, dataDir, getDb } from '@/lib/db';
+import { dataDir } from '@/lib/db';
+import { trocarBanco } from '@/lib/backup-externo';
 import { t } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
@@ -33,19 +34,9 @@ export async function POST(request) {
     if (!safeName(name)) return NextResponse.json({ error: t('backups.invalid') }, { status: 400 });
     const source = path.join(backupsDir(), name);
     if (!fs.existsSync(source)) return NextResponse.json({ error: t('backups.notFound') }, { status: 404 });
-    const db = getDb();
-    const safety = backupDb(db, 'pre-restore');
-    if (!safety.path) return NextResponse.json({ error: t('backups.safetyFailed', { msg: safety.error }) }, { status: 500 });
-    db.close();
-    delete globalThis.__fluxoDb;
-    const target = path.join(dataDir(), 'fluxo.db');
-    fs.copyFileSync(source, target);
-    for (const suffix of ['-wal', '-shm']) {
-      const sidecar = `${target}${suffix}`;
-      if (fs.existsSync(sidecar)) fs.unlinkSync(sidecar);
-    }
-    return NextResponse.json({ ok: true, safetyBackup: path.basename(safety.path) });
+    return NextResponse.json({ ok: true, safetyBackup: trocarBanco(source) });
   } catch (error) {
+    if (error.codigo === 'sem-copia') return NextResponse.json({ error: t('backups.safetyFailed', { msg: error.detalhe }) }, { status: 500 });
     return NextResponse.json({ error: error.message || t('backups.restoreFailed') }, { status: 500 });
   }
 }
