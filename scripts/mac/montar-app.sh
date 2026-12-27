@@ -39,7 +39,7 @@ echo "→ Fluxo $VERSAO para $ARQ"
 
 echo "→ Compilando o lançador…"
 swiftc -O -swift-version 5 -target "$SWIFT_ARQ-apple-macos$MACOS_MIN" \
-  "$PROJETO/scripts/mac/Fluxo.swift" -o "$APP/Contents/MacOS/Fluxo"
+  "$PROJETO"/scripts/mac/*.swift -o "$APP/Contents/MacOS/Fluxo"
 
 echo "→ Node $NODE_VERSAO"
 if [ -n "${FLUXO_NODE_TESTE:-}" ]; then
@@ -70,7 +70,7 @@ git ls-files -co --exclude-standard -z | tar cf - --null -T - | tar xf - -C "$TR
 cp -R "$TRAB/src/.next/standalone" "$REC/app"
 cp -R "$TRAB/src/.next/static" "$REC/app/.next/static"
 cp -R "$TRAB/src/public" "$REC/app/public"
-cp "$PROJETO/scripts/mac/inicio.mjs" "$PROJETO/scripts/mac/trazer-dados.mjs" "$REC/"
+cp "$PROJETO/scripts/mac/inicio.mjs" "$PROJETO/scripts/mac/trazer-dados.mjs" "$PROJETO/scripts/mac/atualizar-app.mjs" "$REC/"
 cp "$PROJETO/LICENSE" "$REC/LICENSE-fluxo.txt"
 
 mkdir "$TRAB/Fluxo.iconset"

@@ -100,6 +100,16 @@ na primeira abertura, se o Fluxo sobe sozinho no login, ou a qualquer momento em
 as duas não se atualizam juntas. Tema, PIN e outras preferências guardadas no
 navegador não vêm. Para desligar a antiga: `bash scripts/desinstalar-autostart.sh`.
 
+**Atualização:** uma vez por dia, o aplicativo pergunta ao GitHub se há versão nova e
+oferece a troca em um clique (ou **Procurar atualização…**, no menu). Ele confere o
+arquivo com a soma publicada pelo GitHub, guarda uma cópia dos dados e só então
+troca. Para uma release ser oferecida, o `Fluxo-<versão>-<arquitetura>.dmg` precisa
+estar anexado a ela:
+
+```bash
+gh release upload v5.12.0 dist/Fluxo-5.12.0-arm64.dmg
+```
+
 ## Funcionalidades
 
 **Importação e dados**
@@ -169,7 +179,7 @@ via `FLUXO_DATA_DIR` e conferem no fim que o original não mudou.
 
 ## Privacidade e segurança
 
-Todo o processamento é local. O repositório contém apenas código: o banco (`data/`), logs e builds estão no `.gitignore`.
+Todo o processamento é local. O Fluxo só usa a internet para buscar cotações de moeda e, no aplicativo para Mac, para ver se há versão nova; nenhum dos dois pedidos leva dados seus. O repositório contém apenas código: o banco (`data/`), logs e builds estão no `.gitignore`.
 
 ## Backup
 

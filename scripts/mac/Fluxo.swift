@@ -11,14 +11,19 @@ let espanhol = Locale.preferredLanguages.first?.hasPrefix("es") ?? false
 func texto(_ pt: String, _ es: String) -> String { espanhol ? es : pt }
 
 final class Fluxo: NSObject, NSApplicationDelegate {
-    private var item: NSStatusItem!
+    var item: NSStatusItem!
     private var servidor: Process?
     private var vida = Pipe() // ver inicio.mjs
     private var porta = 0
-    private var pronto = false
+    var pronto = false
     private var saindo = false
+    // Atualizacao.swift
+    var itemAtualizar: NSMenuItem!
+    var atualizando = false
+    var progresso: NSKeyValueObservation?
+    private var jaProcurou = false
 
-    private lazy var dados: URL = {
+    lazy var dados: URL = {
         // FLUXO_DATA_DIR só é usada nos testes do aplicativo.
         if let d = ProcessInfo.processInfo.environment["FLUXO_DATA_DIR"] { return URL(fileURLWithPath: d) }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -34,7 +39,10 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         menu.addItem(withTitle: texto("Abrir o Fluxo", "Abrir Fluxo"), action: #selector(abrir), keyEquivalent: "o").target = self
         menu.addItem(withTitle: texto("Mostrar meus dados no Finder", "Mostrar mis datos en Finder"), action: #selector(mostrarDados), keyEquivalent: "").target = self
         menu.addItem(withTitle: texto("Trazer dados de outra instalação…", "Traer datos de otra instalación…"), action: #selector(escolherOrigem), keyEquivalent: "").target = self
+        itemAtualizar = menu.addItem(withTitle: texto("Procurar atualização…", "Buscar actualización…"), action: #selector(procurarPeloMenu), keyEquivalent: "")
+        itemAtualizar.target = self
         menu.addItem(.separator())
+        menu.addItem(withTitle: "Fluxo \(Fluxo.versaoAtual)", action: nil, keyEquivalent: "")
         menu.addItem(withTitle: texto("Encerrar o Fluxo", "Salir de Fluxo"), action: #selector(encerrar), keyEquivalent: "q").target = self
         item.menu = menu
         oferecerDadosAntigos()
@@ -51,7 +59,7 @@ final class Fluxo: NSObject, NSApplicationDelegate {
 
     /// Para o servidor e espera ele soltar o banco. Passado o limite, encerra à
     /// força: o SQLite aguenta, e dois programas no mesmo banco não.
-    private func pararServidor() {
+    func pararServidor() {
         guard let s = servidor, s.isRunning else { return }
         s.terminationHandler = nil
         s.terminate()
@@ -92,7 +100,7 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         return nil
     }
 
-    private func iniciar() {
+    func iniciar() {
         guard let p = portaLivre() else {
             return falhar(texto("Nenhuma porta livre para abrir o Fluxo.", "No hay ningún puerto libre para abrir Fluxo."))
         }
@@ -143,6 +151,8 @@ final class Fluxo: NSObject, NSApplicationDelegate {
                 if (r as? HTTPURLResponse)?.statusCode == 200 {
                     self.pronto = true
                     self.abrir()
+                    self.apagarVersaoAnterior()
+                    if !self.jaProcurou { self.jaProcurou = true; self.procurarAoAbrir() }
                 } else if Date() > fim {
                     self.falhar(texto("O Fluxo demorou demais para abrir.", "Fluxo tardó demasiado en abrir."))
                 } else {
@@ -204,18 +214,19 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         iniciar()
     }
 
-    private func perguntar(_ a: NSAlert) -> Bool {
+    func perguntar(_ a: NSAlert) -> Bool {
         NSApp.activate(ignoringOtherApps: true)
         return a.runModal() == .alertFirstButtonReturn
     }
 
-    /// Com o servidor parado. Se der errado, os dados do app ficam como estavam.
-    private func trazer(de origem: URL) {
+    /// Roda um dos .mjs do pacote e devolve o JSON que ele escreve. Vazio se nem
+    /// abriu, e quem chama trata como erro.
+    func rodar(_ script: String, _ args: [String]) -> [String: Any] {
         let recursos = Bundle.main.resourceURL!
         let saida = Pipe()
         let s = Process()
         s.executableURL = recursos.appendingPathComponent("node")
-        s.arguments = [recursos.appendingPathComponent("trazer-dados.mjs").path, origem.path, dados.path]
+        s.arguments = [recursos.appendingPathComponent(script).path] + args
         s.environment = ["HOME": NSHomeDirectory(), "PATH": "/usr/bin:/bin", "TMPDIR": NSTemporaryDirectory(), "NODE_NO_WARNINGS": "1"]
         s.standardOutput = saida
         s.standardError = FileHandle.nullDevice
@@ -225,6 +236,12 @@ final class Fluxo: NSObject, NSApplicationDelegate {
             s.waitUntilExit()
             r = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] ?? [:]
         }
+        return r.isEmpty ? ["erro": "falhou"] : r
+    }
+
+    /// Com o servidor parado. Se der errado, os dados do app ficam como estavam.
+    private func trazer(de origem: URL) {
+        let r = rodar("trazer-dados.mjs", [origem.path, dados.path])
         let a = NSAlert()
         if let n = r["lancamentos"] as? Int {
             a.messageText = texto("Pronto: \(n) lançamentos copiados.", "Listo: \(n) movimientos copiados.")
@@ -268,9 +285,3 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
 }
-
-let app = NSApplication.shared
-let fluxo = Fluxo()
-app.delegate = fluxo
-app.setActivationPolicy(.accessory)
-app.run()
