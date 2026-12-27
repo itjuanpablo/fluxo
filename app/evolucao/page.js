@@ -90,9 +90,9 @@ function Curva({ data }) {
           </p>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div style={{ fontSize: 20, fontWeight: 600 }}>{fmtMoney(ultimo.balance)}</div>
+          <div className="valor" style={{ fontSize: 20, fontWeight: 600 }}>{fmtMoney(ultimo.balance)}</div>
           <div className="sub" style={{ color: subiu ? 'var(--green)' : 'var(--red)' }}>
-            {subiu ? '↑' : '↓'} {fmtMoney(Math.abs(variacao))} {t('evolution.sincePeriod')}
+            {subiu ? '↑' : '↓'} <span className="valor">{fmtMoney(Math.abs(variacao))}</span> {t('evolution.sincePeriod')}
           </div>
         </div>
       </div>
@@ -117,7 +117,7 @@ function Curva({ data }) {
         </svg>
         <div className="curva-eixo">
           <span>{fmtDate(primeiro.date)}</span>
-          <span>{fmtMoney0(g.max)} … {fmtMoney0(g.min)}</span>
+          <span className="valor">{fmtMoney0(g.max)} … {fmtMoney0(g.min)}</span>
           <span>{fmtDate(ultimo.date)}</span>
         </div>
       </div>
@@ -144,8 +144,8 @@ function TabelaAnual({ months, absolute }) {
           </p>
         </div>
         <div style={{ textAlign: 'right', fontSize: 12.5 }}>
-          <div style={{ color: 'var(--green)' }}>↑ {fmtMoney(totalIn)}</div>
-          <div style={{ color: 'var(--red)' }}>↓ {fmtMoney(totalOut)}</div>
+          <div style={{ color: 'var(--green)' }}>↑ <span className="valor">{fmtMoney(totalIn)}</span></div>
+          <div style={{ color: 'var(--red)' }}>↓ <span className="valor">{fmtMoney(totalOut)}</span></div>
         </div>
       </div>
       <div className="panel-body">
@@ -159,11 +159,11 @@ function TabelaAnual({ months, absolute }) {
                   <div className="ano-bar in" style={{ width: `${(m.income / maior) * 100}%` }} />
                   <div className="ano-bar out" style={{ width: `${(m.expense / maior) * 100}%` }} />
                 </div>
-                <div className={`ano-res ${sobrou ? 'pos' : 'neg'}`}>
+                <div className={`valor ano-res ${sobrou ? 'pos' : 'neg'}`}>
                   {sobrou ? '+' : '−'}{fmtMoney(Math.abs(m.result))}
                 </div>
                 {absolute && (
-                  <div className="ano-saldo">{m.balance != null ? fmtMoney(m.balance) : '—'}</div>
+                  <div className="valor ano-saldo">{m.balance != null ? fmtMoney(m.balance) : '—'}</div>
                 )}
               </div>
             );

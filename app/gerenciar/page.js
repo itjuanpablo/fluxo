@@ -779,9 +779,9 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
                 </div>
                 {a.reconciliation && <div className={`reconcile-status ${a.reconciliation.difference_cents === 0 ? 'ok' : 'warn'}`}>
                   <span>{a.reconciliation.difference_cents === 0 ? '✓' : '!'}</span>
-                  <div><b>{a.reconciliation.difference_cents === 0 ? t('reconcile.matches') : t('reconcile.difference', { v: a.currency ? fmtMoneyIn(Math.abs(a.reconciliation.difference_cents), a.currency) : fmtMoney(Math.abs(a.reconciliation.difference_cents)) })}</b>
+                  <div><b className={a.reconciliation.difference_cents === 0 ? undefined : 'valor'}>{a.reconciliation.difference_cents === 0 ? t('reconcile.matches') : t('reconcile.difference', { v: a.currency ? fmtMoneyIn(Math.abs(a.reconciliation.difference_cents), a.currency) : fmtMoney(Math.abs(a.reconciliation.difference_cents)) })}</b>
                   <small>{t('reconcile.statementOf', { date: fmtDate(a.reconciliation.statement_date) })}</small>
-                  {a.reconciliation.difference_cents !== 0 && <small style={{ display: 'block' }}>{t('reconcile.compare', {
+                  {a.reconciliation.difference_cents !== 0 && <small className="valor" style={{ display: 'block' }}>{t('reconcile.compare', {
                     statement: a.currency ? fmtMoneyIn(a.reconciliation.balance_cents, a.currency) : fmtMoney(a.reconciliation.balance_cents),
                     fluxo: a.currency ? fmtMoneyIn(a.reconciliation.calculated_cents, a.currency) : fmtMoney(a.reconciliation.calculated_cents),
                   })}</small>}</div>
@@ -877,7 +877,7 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
             const to = accounts.find(a => a.id === s.in_account_id)?.name || t('transfers.account');
             return <div className="list-row" key={`${s.out_id}-${s.in_id}`}>
               <div className="grow"><b>{from} → {to}</b><div className="sub">{s.out_date} · {s.out_description} / {s.in_description}</div></div>
-              <strong>{fmtMoney(s.amount_cents)}</strong>
+              <strong className="valor">{fmtMoney(s.amount_cents)}</strong>
               <button className="hbtn" style={{ height: 28, fontSize: 12 }} onClick={async () => {
                 await Promise.all([api('/api/transactions', 'PATCH', { id: s.out_id, transfer: true }), api('/api/transactions', 'PATCH', { id: s.in_id, transfer: true })]);
                 toast(t('transfers.confirmed'), '↔'); await reload();
@@ -906,7 +906,7 @@ function Contas({ accounts, cards, knownSources, transferSuggestions, toast, rel
                   {c.limit_cents > 0 && (
                     <>
                       <div className="goal-bar"><div style={{ width: `${pct}%`, background: pct < 80 ? 'var(--accent)' : 'var(--red)' }} /></div>
-                      <div style={{ color: 'var(--muted)', fontSize: 12 }}>
+                      <div className="valor" style={{ color: 'var(--muted)', fontSize: 12 }}>
                         {t('manage.cardLimitLine', {
                           limit: fmtMoney(c.limit_cents),
                           available: fmtMoney(Math.max(c.limit_cents - c.open_invoice_cents, 0)),

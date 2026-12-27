@@ -13,19 +13,19 @@ export default function SaudeFinanceira({ summary, dailyAllowance, future, upcom
       icon: summary.bal >= 0 ? '✓' : '!',
       tone: summary.bal >= 0 ? 'good' : 'bad',
       label: t('health.monthBalance'),
-      value: fmtMoney(summary.bal),
+      value: fmtMoney(summary.bal), dinheiro: true,
       help: summary.bal >= 0 ? t('health.balancePositive') : t('health.balanceNegative'),
     },
     dailyAllowance && {
       icon: dailyAllowance.remaining >= 0 ? '◷' : '!',
       tone: dailyAllowance.remaining >= 0 ? 'good' : 'bad',
       label: t('health.dailyBudget'),
-      value: fmtMoney(dailyAllowance.perDay),
+      value: fmtMoney(dailyAllowance.perDay), dinheiro: true,
       help: t('health.dailyBudgetHelp', { n: dailyAllowance.daysLeft }),
     },
     nextInstallment && {
       icon: '▣', tone: 'neutral', label: t('health.commitments'),
-      value: fmtMoney(nextInstallment[1].cents),
+      value: fmtMoney(nextInstallment[1].cents), dinheiro: true,
       help: t('health.commitmentsHelp', { month: nextInstallment[0], n: nextInstallment[1].n }),
     },
     {
@@ -38,7 +38,7 @@ export default function SaudeFinanceira({ summary, dailyAllowance, future, upcom
   return <section className="health-panel" aria-label={t('health.title')}>
     <div className="panel-head"><div><h2>{t('health.title')}</h2><p>{t('health.help')}</p></div></div>
     <div className="health-grid">{items.map(item => <div className={`health-item ${item.tone}`} key={item.label}>
-      <span className="health-icon">{item.icon}</span><div><small>{item.label}</small><strong>{item.value}</strong><p>{item.help}</p></div>
+      <span className="health-icon">{item.icon}</span><div><small>{item.label}</small><strong className={item.dinheiro ? 'valor' : undefined}>{item.value}</strong><p>{item.help}</p></div>
     </div>)}</div>
   </section>;
 }

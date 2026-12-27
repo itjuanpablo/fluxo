@@ -595,10 +595,10 @@ export default function Dashboard() {
                   marginBottom: 12, fontSize: 13,
                 }}>
                   {dailyAllowance.remaining >= 0 ? (
-                    <>{t('dash.allowancePrefix')} <b style={{ color: 'var(--green)' }}>{t('dash.allowancePerDay', { v: fmtMoney(Math.floor(dailyAllowance.perDay)) })}</b>
-                    <span style={{ color: 'var(--muted)' }}> · {t('dash.allowanceRest', { v: fmtMoney(dailyAllowance.remaining), n: dailyAllowance.daysLeft })}</span></>
+                    <>{t('dash.allowancePrefix')} <b className="valor" style={{ color: 'var(--green)' }}>{t('dash.allowancePerDay', { v: fmtMoney(Math.floor(dailyAllowance.perDay)) })}</b>
+                    <span className="valor" style={{ color: 'var(--muted)' }}> · {t('dash.allowanceRest', { v: fmtMoney(dailyAllowance.remaining), n: dailyAllowance.daysLeft })}</span></>
                   ) : (
-                    <>{t('dash.overrunPrefix')} <b style={{ color: 'var(--red)' }}>{fmtMoney(-dailyAllowance.remaining)}</b>
+                    <>{t('dash.overrunPrefix')} <b className="valor" style={{ color: 'var(--red)' }}>{fmtMoney(-dailyAllowance.remaining)}</b>
                     <span style={{ color: 'var(--muted)' }}> — {t('dash.overrunNote')}</span></>
                   )}
                 </div>
@@ -620,9 +620,7 @@ export default function Dashboard() {
                         <span className="dot" style={{ background: categories[g.category] }} />
                         {emojis[g.category] ? `${emojis[g.category]} ` : ''}{labelOf(g.category)}
                         <button className="goal-del"
-                          title={g.rollover
-                            ? `${t('dash.rolloverOn')}${carry ? ` ${t('dash.rolloverCarry', { sign: carry > 0 ? '+' : '', v: fmtMoney(carry) })}` : ''}`
-                            : t('dash.rolloverOff')}
+                          title={g.rollover ? t('dash.rolloverOn') : t('dash.rolloverOff')}
                           style={{ color: g.rollover ? 'var(--accent)' : 'var(--muted)', opacity: g.rollover ? 1 : .5 }}
                           onClick={() => saveGoal(g.category, (g.limit_cents / 100).toFixed(2).replace('.', ','), !g.rollover)}>↻</button>
                       </span>
@@ -683,7 +681,7 @@ export default function Dashboard() {
             <div className="panel">
               <div className="panel-head"><h2>{t('dash.evolution')}</h2></div>
               <div className="panel-body">
-                <svg width="100%" height="110" viewBox={`0 0 ${evolution.length * 52} 110`} preserveAspectRatio="none">
+                <svg className="evo-barras" width="100%" height="110" viewBox={`0 0 ${evolution.length * 52} 110`} preserveAspectRatio="none">
                   {evolution.map((e, i) => (
                     <g key={e.ym}>
                       <rect x={i * 52 + 8} y={100 - e.in / evoMax * 92} width="16" rx="3"

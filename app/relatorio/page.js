@@ -133,7 +133,7 @@ export default function Relatorio() {
         <div className="card">
           <div className="card-label">{t('dash.expenses')}</div>
           <div className="card-value neg">{money(cur.out)}</div>
-          {!monthly && <div className="card-sub">{t('report.monthlyAverage', { value: money(Math.round(cur.out / period)) })}</div>}
+          {!monthly && <div className="card-sub valor">{t('report.monthlyAverage', { value: money(Math.round(cur.out / period)) })}</div>}
           {deltaOut != null && (
             <div className="card-sub">{deltaOut >= 0 ? '+' : ''}{deltaOut.toFixed(0)}% {t('report.vsMonth', { month: fmtMonthLong(prevYm) })}</div>
           )}
@@ -167,7 +167,7 @@ export default function Relatorio() {
                   <td><span className="dot" style={{ background: colors[r.cat], marginRight: 8 }} />{emojis[r.cat] ? `${emojis[r.cat]} ` : ''}{labelOf(r.cat)}</td>
                   <td className="amount">{money(r.v)}</td>
                   <td style={{ textAlign: 'right', color: 'var(--muted)' }}>{r.pct.toFixed(1)}%</td>
-                  {monthly && <td style={{ textAlign: 'right', color: r.delta == null ? 'var(--muted)' : r.delta > 0 ? 'var(--red)' : 'var(--green)' }}>
+                  {monthly && <td className="valor" style={{ textAlign: 'right', color: r.delta == null ? 'var(--muted)' : r.delta > 0 ? 'var(--red)' : 'var(--green)' }}>
                     {r.delta == null ? '—' : `${r.delta > 0 ? '+' : ''}${money(r.delta)}`}
                   </td>}
                 </tr>,
@@ -195,7 +195,7 @@ export default function Relatorio() {
                 {budget.map(b => (
                   <tr key={b.category}>
                     <td>{emojis[b.category] ? `${emojis[b.category]} ` : ''}{labelOf(b.category)}
-                      {b.carry !== 0 && <span style={{ color: 'var(--muted)', fontSize: 11 }}> ({t('report.rollover', { goal: fmtMoney(b.limit_cents), sign: b.carry > 0 ? '+' : '−', carry: fmtMoney(Math.abs(b.carry)) })})</span>}
+                      {b.carry !== 0 && <span className="valor" style={{ color: 'var(--muted)', fontSize: 11 }}> ({t('report.rollover', { goal: fmtMoney(b.limit_cents), sign: b.carry > 0 ? '+' : '−', carry: fmtMoney(Math.abs(b.carry)) })})</span>}
                     </td>
                     <td className="amount">{fmtMoney(b.eff)}</td>
                     <td className="amount">{fmtMoney(b.spent)}</td>

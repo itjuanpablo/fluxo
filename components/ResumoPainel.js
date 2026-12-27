@@ -18,7 +18,7 @@ export default function ResumoPainel({
           <div className="card-sub">{t('dash.balanceSub')}</div>
           {outrasMoedas.map(m => (
             <div key={m.moeda} className="card-sub" style={{ marginTop: 6, color: 'var(--text)' }}>
-              <b>{fmtMoneyIn(m.entrada - m.saida, m.moeda)}</b>{' '}
+              <b className="valor">{fmtMoneyIn(m.entrada - m.saida, m.moeda)}</b>{' '}
               <span style={{ color: 'var(--muted)' }}>{t('dash.otherCurrency', { n: m.n })}</span>
             </div>
           ))}

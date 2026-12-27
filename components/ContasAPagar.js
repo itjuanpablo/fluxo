@@ -165,7 +165,7 @@ export default function ContasAPagar({ cats, toast, mode }) {
           return (
             <div className="list-row" key={b.id}>
               <div className="grow">
-                <div style={{ fontWeight: 500 }}>{b.description} · {fmtMoney(b.amount_cents)}</div>
+                <div style={{ fontWeight: 500 }}>{b.description} · <span className="valor">{fmtMoney(b.amount_cents)}</span></div>
                 <div className="sub">
                   {b.frequency === 'anual'
                     ? t('bills.everyYear', { month: monthName((b.due_month || 1)), day: b.due_day })

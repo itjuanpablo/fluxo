@@ -189,10 +189,10 @@ export default function Cartoes() {
                   {invoice.total_cents > 0 && invoice.status !== 'futura' && (
                     invoice.settlement ? (
                       <span className="sub">
-                        {t('cards.settledOn', {
+                        <span className="valor">{t('cards.settledOn', {
                           v: fmtMoney(invoice.settlement.paid_cents),
                           d: invoice.settlement.paid_on ? fmtDate(invoice.settlement.paid_on) : '—',
-                        })}
+                        })}</span>
                         <button className="link-btn quiet" disabled={busy}
                           onClick={() => desquitar(invoice)}>{t('cards.unsettle')}</button>
                       </span>
@@ -214,7 +214,7 @@ export default function Cartoes() {
                   {fmtMoney(invoice.total_cents)}
                 </div>
                 <div className="sumbox-sub">{tn(invoice.tx_count, 'import.tx')}
-                  {invoice.paid_cents > 0 ? ` · ${t('cards.paidAmount', { v: fmtMoney(invoice.paid_cents) })}` : ''}</div>
+                  {invoice.paid_cents > 0 && <span className="valor"> · {t('cards.paidAmount', { v: fmtMoney(invoice.paid_cents) })}</span>}</div>
               </div>
               <div className="sumbox">
                 <div className="sumbox-label">{t('cards.closing')}</div>
@@ -237,7 +237,7 @@ export default function Cartoes() {
                 <div className="grow">
                   <div className="settle-suggest-title">{t('cards.settleFound')}</div>
                   <div className="settle-suggest-sub">
-                    {fmtDate(invoice.suggestion.date)} · {fmtMoney(Math.abs(invoice.suggestion.amount_cents))} · {invoice.suggestion.description}
+                    {fmtDate(invoice.suggestion.date)} · <span className="valor">{fmtMoney(Math.abs(invoice.suggestion.amount_cents))}</span> · {invoice.suggestion.description}
                   </div>
                 </div>
                 <button className="hbtn" disabled={busy}
@@ -255,7 +255,7 @@ export default function Cartoes() {
                     <div key={cat} style={{ marginBottom: 10 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 3 }}>
                         <span><span className="dot" style={{ background: cats[cat], marginRight: 7 }} />{labelOf(cat)}</span>
-                        <span style={{ fontWeight: 600 }}>{fmtMoney(val)}</span>
+                        <span className="valor" style={{ fontWeight: 600 }}>{fmtMoney(val)}</span>
                       </div>
                       <div className="goal-bar"><div style={{ width: `${val / catMax * 100}%`, background: cats[cat] || '#999' }} /></div>
                     </div>

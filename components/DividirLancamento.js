@@ -85,7 +85,7 @@ export default function DividirLancamento({ tx, cats, labelOf, onClose, onDone }
         <div className="modal-body">
           <div className="split-origem">
             <span className="grow">{tx.description}</span>
-            <b>{fmtMoney(total)}</b>
+            <b className="valor">{fmtMoney(total)}</b>
           </div>
 
           {partes.map((p, i) => (
@@ -101,7 +101,7 @@ export default function DividirLancamento({ tx, cats, labelOf, onClose, onDone }
                 {cats.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
               </select>
               <button className="split-fill" onClick={() => completar(i)}
-                title={t('split.remaining', { v: fmtMoney(Math.abs(falta)) })}
+                title={t('split.fill')} aria-label={t('split.fill')}
                 disabled={falta === 0}>↧</button>
               {partes.length > 2 && (
                 <button className="split-del" aria-label={t('common.delete')}
@@ -116,7 +116,8 @@ export default function DividirLancamento({ tx, cats, labelOf, onClose, onDone }
           </button>
 
           <div className={`split-saldo ${fecha ? 'ok' : ''}`}>
-            {fecha ? `✓ ${t('split.balanced')}` : t('split.remaining', { v: fmtMoney(Math.abs(falta)) })}
+            {fecha ? `✓ ${t('split.balanced')}`
+              : <span className="valor">{t('split.remaining', { v: fmtMoney(Math.abs(falta)) })}</span>}
           </div>
 
           {erro && <p style={{ color: 'var(--red)', fontSize: 12.5 }}>{erro}</p>}

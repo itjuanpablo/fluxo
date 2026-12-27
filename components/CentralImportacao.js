@@ -50,7 +50,7 @@ export default function CentralImportacao({ onClose, onImport }) {
             <strong>{preview.bank || t('import.hub.recognized')}</strong>
             <p>{t('import.hub.found', { tx: tn(preview.transactions, 'import.tx') })}{preview.knownDuplicates ? ` · ${t('import.hub.duplicates', { tx: tn(preview.knownDuplicates, 'import.tx') })}` : ''}.</p>
             {preview.confidence && <small>{t('import.hub.confidence', { value: preview.confidence })}.</small>}
-            <div className="import-sample">{preview.sample.map((tx, i) => <div key={i}><span>{tx.date} · {tx.description}</span><b>{fmtMoney(Math.round(tx.amount * 100))}</b></div>)}</div>
+            <div className="import-sample">{preview.sample.map((tx, i) => <div key={i}><span>{tx.date} · {tx.description}</span><b className="valor">{fmtMoney(Math.round(tx.amount * 100))}</b></div>)}</div>
             {preview.warnings.map((warning, i) => <p className="import-warning" key={i}>⚠️ {warning}</p>)}
             <div className="btn-row end"><button className="hbtn" onClick={onClose}>{t('common.cancel')}</button><button className="attention-btn primary" onClick={() => { onImport([file]); onClose(); }}>{t('import.hub.import', { tx: tn(preview.transactions, 'import.tx') })}</button></div>
           </div>}

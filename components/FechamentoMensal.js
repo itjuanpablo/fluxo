@@ -42,7 +42,7 @@ export default function FechamentoMensal({
                   </div>
                   <div className="grow">
                     <strong>{emojis[o.category] ? `${emojis[o.category]} ` : ''}{o.description}</strong>
-                    <p>{t('bills.dueShort', { d: fmtDayMonth(o.due_date) })} · {fmtMoney(o.amount_cents)}</p>
+                    <p>{t('bills.dueShort', { d: fmtDayMonth(o.due_date) })} · <span className="valor">{fmtMoney(o.amount_cents)}</span></p>
                   </div>
                   <button className="hbtn" onClick={() => onPayBill(o)}>✓ {t('bills.markPaid')}</button>
                 </div>

@@ -83,8 +83,8 @@ export default function Evoluir() {
                     </div>
                   </div>
                   <div style={{ fontSize: 11.5, color: 'var(--muted)', marginTop: 3 }}>
-                    <span style={{ color: 'var(--accent)' }}>■</span> {t('evolve.contributed')} {fmtMoney(r.aportado)} ·{' '}
-                    <span style={{ color: 'var(--green)' }}>■</span> {t('evolve.earnings')} {fmtMoney(r.rendimento)}
+                    <span style={{ color: 'var(--accent)' }}>■</span> {t('evolve.contributed')} <span className="valor">{fmtMoney(r.aportado)}</span> ·{' '}
+                    <span style={{ color: 'var(--green)' }}>■</span> {t('evolve.earnings')} <span className="valor">{fmtMoney(r.rendimento)}</span>
                   </div>
                 </div>
               ))}

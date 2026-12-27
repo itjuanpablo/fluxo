@@ -993,6 +993,7 @@ tbody tr td { transition: background .12s; }
 }
 
 /* ── Modo privacidade (olhinho) ─────────── */
+html.privacy .valor, /* todo valor novo na tela leva esta classe */
 html.privacy .card-value,
 html.privacy .amount,
 html.privacy .legend-item .val,
@@ -1010,6 +1011,8 @@ html.privacy .list-row .sub {
   user-select: none;
   pointer-events: none;
 }
+/* Aqui o valor só aparece no balão, ao passar o mouse. */
+html.privacy .evo-barras, html.privacy .rec-badge { pointer-events: none; }
 
 /* ── Campo rotulado (modal de configuração) ── */
 .field { display: block; }
