@@ -18,6 +18,8 @@
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
+import { register } from 'node:module';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const TMP = fs.mkdtempSync('/tmp/fluxo-teste-idioma-');
@@ -243,6 +245,18 @@ sec('Next 15: o layout espera os cabeçalhos');
   ok('currentSettings() sempre com await',
     (layout.match(/await currentSettings\(\)/g) || []).length === 2 &&
     (layout.match(/currentSettings\(\)/g) || []).length === 3);
+}
+
+sec('Manifesto: nome e atalhos do app instalado pelo navegador');
+{
+  register('data:text/javascript,' + encodeURIComponent(`
+    export const resolve = (s, c, n) => n(s.startsWith('@/') ? ${JSON.stringify(pathToFileURL(ROOT).href)} + '/' + s.slice(2) + (s === '@/lib/i18n' ? '/index.js' : '.js') : s, c);
+  `));
+  const m = await import(path.join(ROOT, 'app/manifest.js'));
+  const atalho = (l) => { setSetting(getDb(), 'locale', l); return m.default().shortcuts[0].name; };
+  eq('em espanhol', atalho('es-ES'), 'Añadir gasto');
+  eq('em português', atalho('pt-BR'), 'Lançar despesa');
+  eq('não é congelado na montagem', m.dynamic, 'force-dynamic');
 }
 
 sec('data/fluxo.db intacto');

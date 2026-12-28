@@ -1,7 +1,12 @@
 // PWA: permite "Adicionar à Tela de Início" no celular com ícone e atalhos.
 import { t } from '@/lib/i18n';
+import { getDb, localeSettings } from '@/lib/db';
+
+// Sem isto o Next congela a resposta na montagem, sempre em português.
+export const dynamic = 'force-dynamic';
 
 export default function manifest() {
+  localeSettings(getDb()); // publica o idioma escolhido antes do t()
   return {
     name: t('app.title'),
     short_name: t('app.name'),

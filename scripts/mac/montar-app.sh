@@ -97,9 +97,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$VERSAO</string>
   <key>LSMinimumSystemVersion</key><string>$MACOS_MIN</string>
   <key>LSUIElement</key><true/>
-  <key>NSDocumentsFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usás.</string>
-  <key>NSDesktopFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usás.</string>
-  <key>NSDownloadsFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usás.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usas.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usas.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Para copiar os dados do Fluxo que você já usa. / Para copiar los datos del Fluxo que ya usas.</string>
   <key>NSFileProviderDomainUsageDescription</key><string>Para guardar o backup criptografado na sua nuvem. / Para guardar la copia cifrada en tu nube.</string>
   <key>NSRemovableVolumesUsageDescription</key><string>Para guardar o backup criptografado no disco que você escolheu. / Para guardar la copia cifrada en el disco que elegiste.</string>
   <key>NSHighResolutionCapable</key><true/>

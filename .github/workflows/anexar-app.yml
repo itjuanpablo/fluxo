@@ -51,13 +51,21 @@ jobs:
           mkdir -p "$DISCO" "$RUNNER_TEMP/dados"
           hdiutil attach -quiet -nobrowse -readonly -mountpoint "$DISCO" "dist/Fluxo-${TAG#v}-arm64.dmg"
           codesign --verify --deep --strict "$DISCO/Fluxo.app"
-          REC="$DISCO/Fluxo.app/Contents/Resources"
+          # Uma cópia, e não o disco, que é só leitura: ali não daria para ver o
+          # Fluxo gravando dentro de si, o que invalida a assinatura.
+          APP="$RUNNER_TEMP/Fluxo.app"
+          ditto "$DISCO/Fluxo.app" "$APP"
+          REC="$APP/Contents/Resources"
           # O inicio.mjs encerra quando a entrada fecha; o sleep a mantém aberta.
           sleep 60 | HOSTNAME=127.0.0.1 PORT=3299 NODE_ENV=production FLUXO_DATA_DIR="$RUNNER_TEMP/dados" \
             "$REC/node" "$REC/inicio.mjs" > "$RUNNER_TEMP/app.log" 2>&1 &
           curl -fsS --max-time 5 --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:3299/api/settings \
             || { cat "$RUNNER_TEMP/app.log"; exit 1; }
-          curl -fsS --max-time 15 -o /dev/null http://127.0.0.1:3299/
+          for P in / /manifest.webmanifest /relatorio; do
+            curl -fsS --max-time 15 -o /dev/null "http://127.0.0.1:3299$P"
+          done
+          sleep 2 # o cache é gravado depois da resposta
+          codesign --verify --deep --strict --verbose=2 "$APP"
 
       - name: Anexar à release
         env:
