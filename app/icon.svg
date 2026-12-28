@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Um F feito de corrente: o braço longo é o que entra, o curto é o que sai.
+       Haste de 128 a 192: em 16 px ela ocupa 2 pixels inteiros, sem borrar. -->
   <defs>
     <linearGradient id="g" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#4f46e5"/>
-      <stop offset="1" stop-color="#a855f7"/>
+      <stop offset="0" stop-color="#4338ca"/>
+      <stop offset="1" stop-color="#9333ea"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="116" fill="url(#g)"/>
-  <path d="M 94 348 C 192 348, 252 244, 406 172"
-        fill="none" stroke="#ffffff" stroke-width="48" stroke-linecap="round"/>
-  <path d="M 94 200 C 156 200, 184 268, 226 306"
-        fill="none" stroke="#ffffff" stroke-width="48" stroke-linecap="round" opacity=".85"/>
+  <g fill="none" stroke="#fff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M160 400V200C160 100 224 112 272 138S360 160 384 124"/>
+    <path d="M160 290C196 250 226 256 256 272S308 288 328 262"/>
+  </g>
 </svg>

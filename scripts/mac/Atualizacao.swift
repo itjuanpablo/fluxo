@@ -108,7 +108,7 @@ extension Fluxo {
 
     private func anunciar(_ v: VersaoNova) {
         itemAtualizar.title = texto("Atualizar para a versão \(v.versao)…", "Actualizar a la versión \(v.versao)…")
-        item.button?.title = "Fluxo •"
+        sinalizar("•")
     }
 
     // MARK: Atualizar
@@ -136,7 +136,7 @@ extension Fluxo {
                       "Desde aquí no puede actualizarse. Sal de Fluxo, arrastra el icono a Aplicaciones y ábrelo desde ahí."))
         }
         atualizando = true
-        item.button?.title = "Fluxo ↓"
+        sinalizar("↓")
         let baixa = URLSession.shared.downloadTask(with: v.endereco) { [weak self] temp, r, _ in
             // O arquivo temporário some quando esta função termina.
             let dmg = FileManager.default.temporaryDirectory.appendingPathComponent("Fluxo-\(UUID().uuidString).dmg")
@@ -155,7 +155,7 @@ extension Fluxo {
             let n = Int(p.fractionCompleted * 100)
             DispatchQueue.main.async {
                 guard let self, self.atualizando else { return }
-                self.item.button?.title = "Fluxo ↓ \(n)%"
+                self.sinalizar("↓ \(n)%")
             }
         }
         baixa.resume()

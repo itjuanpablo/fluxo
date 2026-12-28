@@ -74,6 +74,7 @@ cp -R "$TRAB/src/.next/standalone" "$REC/app"
 cp -R "$TRAB/src/.next/static" "$REC/app/.next/static"
 cp -R "$TRAB/src/public" "$REC/app/public"
 cp "$PROJETO/scripts/mac/inicio.mjs" "$PROJETO/scripts/mac/trazer-dados.mjs" "$PROJETO/scripts/mac/atualizar-app.mjs" "$REC/"
+cp "$PROJETO/scripts/mac/barra.svg" "$REC/"
 cp "$PROJETO/LICENSE" "$REC/LICENSE-fluxo.txt"
 
 mkdir "$TRAB/Fluxo.iconset"

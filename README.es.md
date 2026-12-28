@@ -27,8 +27,9 @@ firma de Apple. Para permitirla, intenta abrirla una vez y después ve a **Ajust
 Sistema › Privacidad y seguridad › Abrir igualmente**. Descarga Fluxo solo desde esta
 página.
 
-Fluxo se abre en tu navegador y se queda en la barra de menús, en la parte superior de la
-pantalla. Desde ahí puedes volver a abrirlo, buscar actualizaciones o salir.
+Fluxo se abre en tu navegador, y su símbolo, una **F** ondulada, se queda en la barra de
+menús, en la parte superior de la pantalla. Desde ahí puedes volver a abrirlo, buscar
+actualizaciones o salir.
 
 ## Primeros pasos
 
@@ -88,8 +89,8 @@ seguridad › Restaurar**, elige la misma carpeta y escribe la contraseña.
 ## Actualizar
 
 Una vez al día, Fluxo comprueba si hay una versión nueva y ofrece el cambio con un clic.
-Para verlo al momento, haz clic en **Fluxo › Buscar actualización…**, en la parte superior de
-la pantalla. Tus datos siguen en su sitio, y antes guarda una copia.
+Para verlo al momento, haz clic en el símbolo de Fluxo, en la parte superior de la pantalla,
+y en **Buscar actualización…**. Tus datos siguen en su sitio, y antes guarda una copia.
 
 Las novedades de cada versión están en la
 [página de versiones](https://github.com/itjuanpablo/fluxo/releases) (en portugués).

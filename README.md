@@ -27,8 +27,8 @@ assinatura da Apple. Para liberar, tente abrir uma vez e depois vá em **Ajustes
 Sistema › Privacidade e Segurança › Abrir Mesmo Assim**. Baixe o Fluxo somente por esta
 página.
 
-O Fluxo abre no seu navegador e fica na barra de menus, no alto da tela. É por ali que
-você abre de novo, procura atualizações ou encerra.
+O Fluxo abre no seu navegador, e o símbolo dele, um **F** em onda, fica na barra de menus,
+no alto da tela. É por ali que você abre de novo, procura atualizações ou encerra.
 
 ## Primeiros passos
 
@@ -89,8 +89,8 @@ mesma pasta e digite a senha.
 ## Atualizar
 
 Uma vez por dia, o Fluxo verifica se há versão nova e oferece a troca em um clique. Para
-ver na hora, clique em **Fluxo › Procurar atualização…**, no alto da tela. Seus dados
-continuam no lugar, e ele guarda uma cópia antes.
+ver na hora, clique no símbolo do Fluxo, no alto da tela, e em **Procurar atualização…**.
+Seus dados continuam no lugar, e ele guarda uma cópia antes.
 
 As novidades de cada versão estão na [página de versões](https://github.com/itjuanpablo/fluxo/releases).
 

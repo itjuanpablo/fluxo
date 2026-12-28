@@ -34,7 +34,14 @@ final class Fluxo: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.title = "Fluxo"
+        let simbolo = NSImage(contentsOf: Bundle.main.resourceURL!.appendingPathComponent("barra.svg"))
+        simbolo?.isTemplate = true // o macOS pinta conforme a barra, clara ou escura
+        simbolo?.size = NSSize(width: 18, height: 18)
+        item.button?.image = simbolo
+        item.button?.imagePosition = .imageLeading
+        item.button?.toolTip = "Fluxo"
+        item.button?.setAccessibilityLabel("Fluxo")
+        sinalizar("")
         let menu = NSMenu()
         menu.addItem(withTitle: texto("Abrir o Fluxo", "Abrir Fluxo"), action: #selector(abrir), keyEquivalent: "o").target = self
         menu.addItem(withTitle: texto("Mostrar meus dados no Finder", "Mostrar mis datos en Finder"), action: #selector(mostrarDados), keyEquivalent: "").target = self
@@ -47,6 +54,12 @@ final class Fluxo: NSObject, NSApplicationDelegate {
         item.menu = menu
         oferecerDadosAntigos()
         iniciar()
+    }
+
+    /// O que aparece ao lado do símbolo na barra: atualização à espera ou baixando.
+    func sinalizar(_ s: String) {
+        // Sem o símbolo, só o nome: item vazio na barra não daria para achar.
+        item.button?.title = item.button?.image == nil ? "Fluxo \(s)" : s
     }
 
     // Clicar de novo no ícone, com o app já aberto, traz a página de volta.
@@ -252,8 +265,8 @@ final class Fluxo: NSObject, NSApplicationDelegate {
             a.alertStyle = .warning
             a.messageText = texto("Não consegui trazer os dados.", "No he podido traer los datos.")
             a.informativeText = motivo(r["erro"] as? String) + texto(
-                " Nada foi alterado. Você pode tentar de novo pelo menu Fluxo, no alto da tela.",
-                " No se ha cambiado nada. Puedes volver a intentarlo desde el menú Fluxo, en la parte superior de la pantalla.")
+                " Nada foi alterado. Você pode tentar de novo pelo símbolo do Fluxo, no alto da tela.",
+                " No se ha cambiado nada. Puedes volver a intentarlo desde el símbolo de Fluxo, en la parte superior de la pantalla.")
         }
         _ = perguntar(a)
     }
