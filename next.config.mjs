@@ -8,6 +8,9 @@ const nextConfig = {
   // dependências numa pasta que roda sem npm install.
   ...(process.env.FLUXO_EMPACOTAR && {
     output: 'standalone',
+    // O Next guardaria respostas prontas dentro do Fluxo.app, e qualquer arquivo
+    // novo ali invalida a assinatura. O cache fica só na memória.
+    experimental: { isrFlushToDisk: false },
     outputFileTracingExcludes: { '*': ['node_modules/sharp/**', 'node_modules/@img/**'] },
   }),
 };
