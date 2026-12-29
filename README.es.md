@@ -27,9 +27,9 @@ firma de Apple. Para permitirla, intenta abrirla una vez y después ve a **Ajust
 Sistema › Privacidad y seguridad › Abrir igualmente**. Descarga Fluxo solo desde esta
 página.
 
-Fluxo se abre en tu navegador, y su símbolo, una **F** ondulada, se queda en la barra de
-menús, en la parte superior de la pantalla. Desde ahí puedes volver a abrirlo, buscar
-actualizaciones o salir.
+Fluxo se abre en tu navegador, y su símbolo, una **F** hecha de tres barras, se queda en la
+barra de menús, en la parte superior de la pantalla. Desde ahí puedes volver a abrirlo,
+buscar actualizaciones o salir.
 
 ## Primeros pasos
 

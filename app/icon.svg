@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Um F feito de corrente: o braço longo é o que entra, o curto é o que sai.
-       Haste de 128 a 192: em 16 px ela ocupa 2 pixels inteiros, sem borrar. -->
+  <!-- Um F feito de três barras, como as de um gráfico. Todas as medidas são
+       múltiplas de 32: em 16 px cada barra ocupa 2 pixels inteiros, sem borrar. -->
   <defs>
     <linearGradient id="g" x1="0" y1="1" x2="1" y2="0">
       <stop offset="0" stop-color="#4338ca"/>
@@ -8,8 +8,9 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="116" fill="url(#g)"/>
-  <g fill="none" stroke="#fff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M160 400V200C160 100 224 112 272 138S360 160 384 124"/>
-    <path d="M160 290C196 250 226 256 256 272S308 288 328 262"/>
+  <g fill="#fff">
+    <rect x="96" y="128" width="320" height="64" rx="32"/>
+    <rect x="96" y="224" width="224" height="64" rx="32"/>
+    <rect x="96" y="320" width="64" height="64" rx="32"/>
   </g>
 </svg>

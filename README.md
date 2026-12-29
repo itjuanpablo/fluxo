@@ -27,8 +27,9 @@ assinatura da Apple. Para liberar, tente abrir uma vez e depois vá em **Ajustes
 Sistema › Privacidade e Segurança › Abrir Mesmo Assim**. Baixe o Fluxo somente por esta
 página.
 
-O Fluxo abre no seu navegador, e o símbolo dele, um **F** em onda, fica na barra de menus,
-no alto da tela. É por ali que você abre de novo, procura atualizações ou encerra.
+O Fluxo abre no seu navegador, e o símbolo dele, um **F** feito de três barras, fica na
+barra de menus, no alto da tela. É por ali que você abre de novo, procura atualizações ou
+encerra.
 
 ## Primeiros passos
 
